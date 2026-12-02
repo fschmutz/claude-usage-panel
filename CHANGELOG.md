@@ -13,10 +13,12 @@ semantic versioning.
   change without opening claude.ai. `update` is a dry run (diff, account,
   schedule, next run) unless `--execute` is given; `--execute` applies only
   after the routine's name is typed at the terminal (refused without one and
-  inside a Claude Code session), refuses a routine that moved since the diff,
-  backs the old routine up 0600 under the state dir's `routines/`, sends the
-  live `job_config` with only the prompt swapped, and exits 0 only when every
-  copy the server keeps reads back the new prompt.
+  under a Claude Code session, its env or a claude ancestor), refuses a
+  routine that moved since the diff, backs the old routine up 0600 under the
+  state dir's `routines/`, sends the live `job_config` with only the prompt
+  swapped, and exits 0 only when every prompt copy the routine had reads
+  back the new one and nothing else in its `job_config` moved. Output is
+  printed with control characters escaped.
 - `claudectl account login NAME` (and `--expired` for every saved login
   whose token is gone or refused): a fresh sign-in for a dead saved login
   without touching the current one. `claude auth login` runs in a throwaway

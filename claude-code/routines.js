@@ -175,9 +175,9 @@ export function openRoutines(io, name) {
       const json = await call('GET', `${API}?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
       all.push(...(Array.isArray(json?.data) ? json.data : []));
       cursor = json?.has_more && typeof json.next_cursor === 'string' ? json.next_cursor : null;
-      if (!cursor) break;
+      if (!cursor) return all;
     }
-    return all;
+    throw new Error(`more than ${MAX_PAGES * 100} routines: the list stops here rather than show part of it`);
   }
 
   /** One routine (the API wraps it as {trigger}). */

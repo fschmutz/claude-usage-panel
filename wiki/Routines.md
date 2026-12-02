@@ -30,19 +30,29 @@ else is reported, and the difference is not sent.
 
 With `--execute`:
 
-1. It refuses inside a Claude Code session (`CLAUDECODE` set) and whenever
-   stdin is not a terminal or `/dev/tty` cannot be opened.
+1. It refuses under a Claude Code session (`CLAUDECODE` or `CLAUDE_PID` set,
+   or a live claude among its ancestors, which `env -u CLAUDECODE` and a pty
+   wrapper such as `script` do not hide), and whenever stdin is not a
+   terminal or `/dev/tty` cannot be opened.
 2. You type the routine's name at that terminal. Anything else applies
-   nothing. There is no flag, environment variable or pipe that answers it:
-   a routine runs Claude under the account that owns it, so the change is
-   the account owner's, typed.
+   nothing. No flag, environment variable, pipe or caller of the code
+   answers it. This stops an agent's casual or accidental write; it is not a
+   boundary against a process of yours set on bypassing it, which can read
+   the saved token itself.
 3. The routine is read again; if its `job_config` moved since the diff, the
-   write is refused.
+   write is refused (this narrows the race; the API offers no precondition
+   to close it).
 4. The routine as it stood is saved, 0600, to
    `${XDG_STATE_HOME:-~/.local/state}/claude-usage-panel/routines/<id>-<timestamp>.json`
    (`~/Library/Application Support/claude-usage-panel/routines/` on macOS).
-5. The update is sent, the routine read back, and the command exits 0 only
-   when the three copies the server keeps (`job_config`, `derived_state`,
-   `session_request`) all carry the new prompt; otherwise it prints `NOT LIVE`
-   and exits 1. Both outcomes print the undo command: the same `update` with
-   the backup as `--prompt-file`.
+5. The update is sent and the routine read back (up to 3 tries, a second
+   apart, also after a write that errored, since it may have landed). It
+   exits 0 only when every prompt copy the routine had (`job_config`,
+   `derived_state`, `session_request`) carries the new prompt and the rest
+   of its `job_config` is unchanged; otherwise `NOT LIVE` or `DRIFTED`, exit
+   1. Every outcome prints the undo command: the same `update` with the
+   backup as `--prompt-file`.
+
+The diff, routine names and prompts are printed with control characters and
+bidi overrides escaped, so a prompt file cannot repaint the diff you approve.
+A prompt file over 200 KB is refused.

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {URL} from 'node:url';
 
-import {main} from '../claude-code/routine-cli.js';
+import {answerForTests, main, shown} from '../claude-code/routine-cli.js';
 import {readPromptInput, unifiedDiff} from '../claude-code/routines.js';
 import {routinesDir} from '../claude-code/paths.js';
 
@@ -52,7 +52,7 @@ function server({derive = true, pages = null} = {}) {
         if (derive) {
             const p = body.job_config.ccr.events[0].data.message.content;
             state.trigger.derived_state.prompt = p;
-            state.trigger.session_request.events[0].payload.message.content = p;
+            if (state.trigger.session_request) state.trigger.session_request.events[0].payload.message.content = p;
         }
         return reply({trigger: state.trigger});
     };
@@ -68,7 +68,9 @@ function setup(t, opts) {
             ? {name, account: {organizationUuid: 'org-1', emailAddress: 'work@example.com'}} : null),
         accessTokenFor: async () => ({token: 'at-work', source: 'store'}),
     };
-    const io = {homedir: home, platform: 'linux', env: {}, nowMs: Date.UTC(2030, 0, 1), store, fetchImpl: api.fetchImpl};
+    const registry = {liveSessions: () => [], selfPid: () => null};
+    const io = {homedir: home, platform: 'linux', env: {}, nowMs: Date.UTC(2030, 0, 1), store, registry,
+        fetchImpl: api.fetchImpl, sleep: async () => {}};
     const file = (name, text) => {
         const p = path.join(home, name);
         fs.writeFileSync(p, text);
@@ -77,10 +79,17 @@ function setup(t, opts) {
     return {home, api, io, file};
 }
 
-async function run(io, ...argv) {
+// `typed` is this helper's, never main()'s: the answer goes in through the
+// test seam, since main() takes no answer from io
+async function run({typed, ...io}, ...argv) {
     let text = '';
-    const code = await main(argv, {...io, stdout: (s) => { text += s; }});
-    return {code, text};
+    const restore = typed ? answerForTests(typed) : () => {};
+    try {
+        const code = await main(argv, {...io, stdout: (s) => { text += s; }});
+        return {code, text};
+    } finally {
+        restore();
+    }
 }
 
 test('unifiedDiff: equal texts give nothing, a changed line gives one hunk, - before +', () => {
@@ -167,7 +176,17 @@ test('--execute never writes without the routine name typed at a terminal', asyn
     assert.match(wrong.text, /Not applied: typed "yes"/);
     assert.equal(api.posts.length, 0);
     assert.equal(fs.existsSync(routinesDir(io)), false);
-    // without io.typed the default asks /dev/tty, which a test (no TTY stdin) does not have
+    // CLAUDE_PID, or a claude ancestor (env -u CLAUDECODE under a pty wrapper)
+    await assert.rejects(run({...io, env: {CLAUDE_PID: '4242'}, typed: async () => 'nightly-review'},
+        'update', 'WORK', ID, '--prompt-file', p, '--execute'), /never inside a Claude Code session/);
+    await assert.rejects(run({...io, registry: {liveSessions: () => [{pid: 7}], selfPid: () => 7},
+        typed: async () => 'nightly-review'}, 'update', 'WORK', ID, '--prompt-file', p, '--execute'),
+    /never inside a Claude Code session/);
+    // an answer handed to main() through io is not an answer
+    await assert.rejects(main(['update', 'WORK', ID, '--prompt-file', p, '--execute'],
+        {...io, typed: async () => 'nightly-review', stdout: () => {}}), /needs you at a terminal/);
+    assert.equal(api.posts.length, 0);
+    // without the seam the default asks /dev/tty, which a test (no TTY stdin) does not have
     if (!process.stdin.isTTY) {
         await assert.rejects(run(io, 'update', 'WORK', ID, '--prompt-file', p, '--execute'), /needs you at a terminal/);
         assert.equal(api.posts.length, 0);
@@ -224,4 +243,75 @@ test('an HTTP refusal names the status and the server\'s words', async (t) => {
     const {io, api} = setup(t);
     api.fetchImpl = async () => ({ok: false, status: 403, json: async () => ({error: {message: 'not allowed'}})});
     await assert.rejects(run({...io, fetchImpl: api.fetchImpl}, 'get', 'WORK', ID), /HTTP 403 - not allowed/);
+});
+
+test('control characters in a prompt or a name are escaped, never sent to the terminal raw', async (t) => {
+    const {io, api, file} = setup(t);
+    api.trigger.name = 'nightly\u001b[2K-review';
+    const r = await run(io, 'update', 'WORK', ID, '--prompt-file', file('p.txt', `${OLD}\nhidden\r\u001b[1Aok‮`));
+    assert.doesNotMatch(r.text, /[\u001b\r‮]/);
+    assert.match(r.text, /hidden\\u000d\\u001b\[1Aok\\u202e/);
+    assert.match(r.text, /Routine +nightly\\u001b\[2K-review/);
+    assert.equal(shown('a\tb\nc'), 'a\\u0009b\nc');
+});
+
+test('--execute refuses a routine with no name to type; a padded name matches trimmed', async (t) => {
+    const {io, api, file} = setup(t);
+    api.trigger.name = '  ';
+    await assert.rejects(run({...io, typed: async () => ''}, 'update', 'WORK', ID,
+        '--prompt-file', file('p.txt', NEW), '--execute'), /no name to type/);
+    assert.equal(api.posts.length, 0);
+    api.trigger.name = ' nightly-review ';
+    const r = await run({...io, typed: async () => 'nightly-review'}, 'update', 'WORK', ID,
+        '--prompt-file', file('p.txt', NEW), '--execute');
+    assert.equal(r.code, 0, r.text);
+});
+
+test('the read back: a copy the routine never had is not owed; job_config drift is reported', async (t) => {
+    const {io, api, file} = setup(t);
+    delete api.trigger.session_request;
+    const r = await run({...io, typed: async () => 'nightly-review'}, 'update', 'WORK', ID,
+        '--prompt-file', file('p.txt', NEW), '--execute');
+    assert.equal(r.code, 0, r.text);
+    assert.match(r.text, /Live +yes: job_config, derived_state carry the new prompt/);
+
+    const second = setup(t);
+    const post = second.api.fetchImpl;
+    second.api.fetchImpl = async (url, init = {}) => {
+        const res = await post(url, init);
+        if (init.method === 'POST') second.api.trigger.job_config.ccr.session_context.sources = [];
+        return res;
+    };
+    const d = await run({...second.io, fetchImpl: second.api.fetchImpl, typed: async () => 'nightly-review'},
+        'update', 'WORK', ID, '--prompt-file', second.file('p.txt', NEW), '--execute');
+    assert.equal(d.code, 1);
+    assert.match(d.text, /DRIFTED +job_config changed beyond the prompt/);
+});
+
+test('a write that errors is still read back, with the verdict and the undo line', async (t) => {
+    const {io, api, file} = setup(t);
+    const real = api.fetchImpl;
+    const flaky = async (url, init = {}) => {
+        if (init.method === 'POST') {
+            await real(url, init); // landed, then the answer was lost
+            throw new Error('timeout');
+        }
+        return real(url, init);
+    };
+    const r = await run({...io, fetchImpl: flaky, typed: async () => 'nightly-review'}, 'update', 'WORK', ID,
+        '--prompt-file', file('p.txt', NEW), '--execute');
+    assert.equal(r.code, 1);
+    assert.match(r.text, /Write +POST .*timeout/);
+    assert.match(r.text, /Live +yes/);
+    assert.match(r.text, /Undo +claudectl routine update WORK/);
+});
+
+test('a prompt file over 200 KB is refused before any call; list never shows part of a long list', async (t) => {
+    const {io, api, file} = setup(t);
+    await assert.rejects(run(io, 'update', 'WORK', ID, '--prompt-file', file('big.txt', 'x'.repeat(205 * 1024))),
+        /over 200 KB/);
+    assert.equal(api.requests.length, 0);
+    const pages = Array.from({length: 11}, (_, k) => [{id: `trig_p${k}`, name: 'p', enabled: true}]);
+    const long = setup(t, {pages});
+    await assert.rejects(run(long.io, 'list', 'WORK'), /more than 1000 routines/);
 });

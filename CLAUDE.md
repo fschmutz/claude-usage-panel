@@ -436,8 +436,9 @@ and the Swift twin together, and keep the fixture matching.
   (`claudectl routine list | get | update`: a saved login's claude.ai cloud
   routines over the CCR triggers API; `update` sends the live job_config
   with only the prompt swapped, and `--execute` applies only once the
-  routine's name is typed at /dev/tty - no flag skips it, refused under
-  `CLAUDECODE`; Node-only). **One CLI, `claudectl`**:
+  routine's name is typed at /dev/tty - no flag or io answer skips it,
+  refused under a Claude Code session (env or a claude ancestor); a guard
+  against an agent's accidental write, not a same-user boundary; Node-only). **One CLI, `claudectl`**:
   `claudectl.js` only dispatches `account …`, `session …`, `codex …`,
   `routine …` and
   `waiting …` to their `<group>-cli.js`; a new command group is a new
