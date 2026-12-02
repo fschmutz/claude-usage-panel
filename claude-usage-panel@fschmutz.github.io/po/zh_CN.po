@@ -16,17 +16,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: extension.js:313
+#: extension.js:326
 #, javascript-format
 msgid "%s - retrying, showing the last reading"
 msgstr "%s - 正在重试，显示上次读数"
 
-#: extension.js:350
+#: extension.js:365
 #, javascript-format
 msgid "Updated %s"
 msgstr "已更新 %s"
 
-#: extension.js:501
+#: extension.js:516
 msgid "Claude ?"
 msgstr "Claude ?"
 
@@ -158,7 +158,7 @@ msgid_plural " - %d running sessions keep the old login until restarted"
 msgstr[0] " - %d 个运行中的会话在重启前仍使用旧登录"
 
 #: lib/accountsSection.js:547 lib/claudectl.js:27 lib/claudectl.js:33
-#: lib/headerBar.js:42 lib/samples.js:67 lib/samples.js:71
+#: lib/headerBar.js:43 lib/samples.js:67 lib/samples.js:71
 #: lib/sessionsSection.js:171 lib/sessionsSection.js:184
 #: lib/waitingSection.js:123 lib/waitingSection.js:131
 msgid "Claude usage"
@@ -168,6 +168,23 @@ msgstr "Claude 用量"
 #, javascript-format
 msgid "now on %s"
 msgstr "已切换到 %s"
+
+#: lib/autosaveBanner.js:26
+msgid "Autosave paused"
+msgstr "自动保存已暂停"
+
+#: lib/autosaveBanner.js:31
+msgid "Resume"
+msgstr "恢复"
+
+#: lib/autosaveBanner.js:46
+msgid "until restart - Reopen keeps the newest snapshot"
+msgstr "直到重启 - 重新打开保留最新的快照"
+
+#: lib/autosaveBanner.js:47
+#, javascript-format
+msgid "since %s, until restart - Reopen keeps the newest snapshot"
+msgstr "自 %s 起，直到重启 - 重新打开保留最新的快照"
 
 #: lib/awakeSection.js:34
 #, javascript-format
@@ -407,19 +424,19 @@ msgstr "Cursor API 密钥被拒绝"
 msgid "Cursor HTTP %d"
 msgstr "Cursor：HTTP %d"
 
-#: lib/headerBar.js:73
+#: lib/headerBar.js:74
 msgid "Save the open sessions now (what Reopen opens)"
 msgstr "立即保存打开的会话（重新打开时使用）"
 
-#: lib/headerBar.js:79
+#: lib/headerBar.js:88
 msgid "Refresh now"
 msgstr "立即刷新"
 
-#: lib/headerBar.js:81
+#: lib/headerBar.js:90
 msgid "Settings"
 msgstr "设置"
 
-#: lib/headerBar.js:83
+#: lib/headerBar.js:92
 msgid "Quit"
 msgstr "退出"
 
@@ -542,25 +559,37 @@ msgstr "%s 已达到 %d%%"
 msgid "%s is on pace to run out before it resets"
 msgstr "按当前速度，%s 将在重置前用尽"
 
-#: lib/savedSessions.js:70
+#: lib/savedSessions.js:73
+msgid "Autosave paused until restart - click to resume"
+msgstr "自动保存已暂停至重启 - 点击恢复"
+
+#: lib/savedSessions.js:74
+msgid "Pause the autosave until restart"
+msgstr "暂停自动保存直到重启"
+
+#: lib/savedSessions.js:85
+msgid "Could not change the autosave"
+msgstr "无法更改自动保存"
+
+#: lib/savedSessions.js:113
 #, javascript-format
 msgid "Reopen %s (%d session)"
 msgid_plural "Reopen %s (%d sessions)"
 msgstr[0] "重新打开 %s（%d 个会话）"
 
-#: lib/savedSessions.js:89
+#: lib/savedSessions.js:132
 msgid "Could not reopen the sessions"
 msgstr "无法重新打开会话"
 
-#: lib/savedSessions.js:94
+#: lib/savedSessions.js:137
 msgid "Reopened your sessions"
 msgstr "已重新打开会话"
 
-#: lib/savedSessions.js:104
+#: lib/savedSessions.js:147
 msgid "Could not save every session"
 msgstr "无法保存所有会话"
 
-#: lib/savedSessions.js:110
+#: lib/savedSessions.js:153
 msgid "Saved your open sessions"
 msgstr "已保存打开的会话"
 
@@ -1231,11 +1260,16 @@ msgstr "未安装 claudectl - 请运行 ./install.sh cli"
 msgid "None yet - run claudectl session save, or wait for the autosave"
 msgstr "暂无 - 请运行 claudectl session save，或等待自动保存"
 
-#: prefs/sessions.js:86
+#: prefs/sessions.js:90
+#, javascript-format
+msgid "Paused since %s, until restart"
+msgstr "自 %s 起暂停，直到重启"
+
+#: prefs/sessions.js:93
 msgid "Every 30 minutes"
 msgstr "每 30 分钟"
 
-#: prefs/sessions.js:86
+#: prefs/sessions.js:93
 msgid "Not scheduled - run ./install.sh cli"
 msgstr "未计划 - 请运行 ./install.sh cli"
 

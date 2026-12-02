@@ -16,17 +16,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: extension.js:313
+#: extension.js:326
 #, javascript-format
 msgid "%s - retrying, showing the last reading"
 msgstr "%s - 再試行中、前回の値を表示しています"
 
-#: extension.js:350
+#: extension.js:365
 #, javascript-format
 msgid "Updated %s"
 msgstr "更新 %s"
 
-#: extension.js:501
+#: extension.js:516
 msgid "Claude ?"
 msgstr "Claude ?"
 
@@ -125,7 +125,8 @@ msgstr "%s として保存しました"
 #: lib/accountsSection.js:509
 #, javascript-format
 msgid "copied `%s` - run it in a terminal, then click Authorize"
-msgstr "`%s` をコピーしました - ターミナルで実行し、Authorize をクリックしてください"
+msgstr ""
+"`%s` をコピーしました - ターミナルで実行し、Authorize をクリックしてください"
 
 #: lib/accountsSection.js:510
 #, javascript-format
@@ -159,7 +160,7 @@ msgid_plural " - %d running sessions keep the old login until restarted"
 msgstr[0] " - 実行中の %d セッションは再起動まで以前のログインのままです"
 
 #: lib/accountsSection.js:547 lib/claudectl.js:27 lib/claudectl.js:33
-#: lib/headerBar.js:42 lib/samples.js:67 lib/samples.js:71
+#: lib/headerBar.js:43 lib/samples.js:67 lib/samples.js:71
 #: lib/sessionsSection.js:171 lib/sessionsSection.js:184
 #: lib/waitingSection.js:123 lib/waitingSection.js:131
 msgid "Claude usage"
@@ -169,6 +170,23 @@ msgstr "Claude の使用状況"
 #, javascript-format
 msgid "now on %s"
 msgstr "%s に切り替えました"
+
+#: lib/autosaveBanner.js:26
+msgid "Autosave paused"
+msgstr "自動保存を一時停止中"
+
+#: lib/autosaveBanner.js:31
+msgid "Resume"
+msgstr "再開"
+
+#: lib/autosaveBanner.js:46
+msgid "until restart - Reopen keeps the newest snapshot"
+msgstr "再起動まで - 再度開くは最新のスナップショットを使います"
+
+#: lib/autosaveBanner.js:47
+#, javascript-format
+msgid "since %s, until restart - Reopen keeps the newest snapshot"
+msgstr "%s から再起動まで - 再度開くは最新のスナップショットを使います"
 
 #: lib/awakeSection.js:34
 #, javascript-format
@@ -421,19 +439,19 @@ msgstr "Cursor API キーが拒否されました"
 msgid "Cursor HTTP %d"
 msgstr "Cursor: HTTP %d"
 
-#: lib/headerBar.js:73
+#: lib/headerBar.js:74
 msgid "Save the open sessions now (what Reopen opens)"
 msgstr "開いているセッションを今すぐ保存（再度開くの対象）"
 
-#: lib/headerBar.js:79
+#: lib/headerBar.js:88
 msgid "Refresh now"
 msgstr "今すぐ更新"
 
-#: lib/headerBar.js:81
+#: lib/headerBar.js:90
 msgid "Settings"
 msgstr "設定"
 
-#: lib/headerBar.js:83
+#: lib/headerBar.js:92
 msgid "Quit"
 msgstr "終了"
 
@@ -558,25 +576,37 @@ msgstr "%s が %d%% に達しました"
 msgid "%s is on pace to run out before it resets"
 msgstr "%s は現在のペースだとリセット前に上限に達します"
 
-#: lib/savedSessions.js:70
+#: lib/savedSessions.js:73
+msgid "Autosave paused until restart - click to resume"
+msgstr "再起動まで自動保存を一時停止中 - クリックで再開"
+
+#: lib/savedSessions.js:74
+msgid "Pause the autosave until restart"
+msgstr "再起動まで自動保存を一時停止"
+
+#: lib/savedSessions.js:85
+msgid "Could not change the autosave"
+msgstr "自動保存を変更できませんでした"
+
+#: lib/savedSessions.js:113
 #, javascript-format
 msgid "Reopen %s (%d session)"
 msgid_plural "Reopen %s (%d sessions)"
 msgstr[0] "%s を再度開く (%d セッション)"
 
-#: lib/savedSessions.js:89
+#: lib/savedSessions.js:132
 msgid "Could not reopen the sessions"
 msgstr "セッションを再度開けませんでした"
 
-#: lib/savedSessions.js:94
+#: lib/savedSessions.js:137
 msgid "Reopened your sessions"
 msgstr "セッションを再度開きました"
 
-#: lib/savedSessions.js:104
+#: lib/savedSessions.js:147
 msgid "Could not save every session"
 msgstr "一部のセッションを保存できませんでした"
 
-#: lib/savedSessions.js:110
+#: lib/savedSessions.js:153
 msgid "Saved your open sessions"
 msgstr "開いているセッションを保存しました"
 
@@ -1286,11 +1316,16 @@ msgstr ""
 "まだありません - claudectl session save を実行するか、自動保存を待ってくださ"
 "い"
 
-#: prefs/sessions.js:86
+#: prefs/sessions.js:90
+#, javascript-format
+msgid "Paused since %s, until restart"
+msgstr "%s から再起動まで一時停止中"
+
+#: prefs/sessions.js:93
 msgid "Every 30 minutes"
 msgstr "30 分ごと"
 
-#: prefs/sessions.js:86
+#: prefs/sessions.js:93
 msgid "Not scheduled - run ./install.sh cli"
 msgstr "未設定 - ./install.sh cli を実行してください"
 

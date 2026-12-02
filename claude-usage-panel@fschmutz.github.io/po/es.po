@@ -16,17 +16,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: extension.js:313
+#: extension.js:326
 #, javascript-format
 msgid "%s - retrying, showing the last reading"
 msgstr "%s - reintentando, mostrando la última lectura"
 
-#: extension.js:350
+#: extension.js:365
 #, javascript-format
 msgid "Updated %s"
 msgstr "Actualizado %s"
 
-#: extension.js:501
+#: extension.js:516
 msgid "Claude ?"
 msgstr "Claude ?"
 
@@ -162,7 +162,7 @@ msgstr[1] ""
 "reiniciarse"
 
 #: lib/accountsSection.js:547 lib/claudectl.js:27 lib/claudectl.js:33
-#: lib/headerBar.js:42 lib/samples.js:67 lib/samples.js:71
+#: lib/headerBar.js:43 lib/samples.js:67 lib/samples.js:71
 #: lib/sessionsSection.js:171 lib/sessionsSection.js:184
 #: lib/waitingSection.js:123 lib/waitingSection.js:131
 msgid "Claude usage"
@@ -172,6 +172,23 @@ msgstr "Uso de Claude"
 #, javascript-format
 msgid "now on %s"
 msgstr "ahora en %s"
+
+#: lib/autosaveBanner.js:26
+msgid "Autosave paused"
+msgstr "Guardado automático en pausa"
+
+#: lib/autosaveBanner.js:31
+msgid "Resume"
+msgstr "Reanudar"
+
+#: lib/autosaveBanner.js:46
+msgid "until restart - Reopen keeps the newest snapshot"
+msgstr "hasta reiniciar - Reabrir conserva la copia más reciente"
+
+#: lib/autosaveBanner.js:47
+#, javascript-format
+msgid "since %s, until restart - Reopen keeps the newest snapshot"
+msgstr "desde las %s, hasta reiniciar - Reabrir conserva la copia más reciente"
 
 #: lib/awakeSection.js:34
 #, javascript-format
@@ -421,19 +438,19 @@ msgstr "Clave API de Cursor rechazada"
 msgid "Cursor HTTP %d"
 msgstr "Cursor: HTTP %d"
 
-#: lib/headerBar.js:73
+#: lib/headerBar.js:74
 msgid "Save the open sessions now (what Reopen opens)"
 msgstr "Guardar ahora las sesiones abiertas (lo que abre Reabrir)"
 
-#: lib/headerBar.js:79
+#: lib/headerBar.js:88
 msgid "Refresh now"
 msgstr "Actualizar ahora"
 
-#: lib/headerBar.js:81
+#: lib/headerBar.js:90
 msgid "Settings"
 msgstr "Ajustes"
 
-#: lib/headerBar.js:83
+#: lib/headerBar.js:92
 msgid "Quit"
 msgstr "Salir"
 
@@ -558,26 +575,38 @@ msgstr "%s alcanzó el %d%%"
 msgid "%s is on pace to run out before it resets"
 msgstr "%s se agotará antes de reiniciarse al ritmo actual"
 
-#: lib/savedSessions.js:70
+#: lib/savedSessions.js:73
+msgid "Autosave paused until restart - click to resume"
+msgstr "Guardado automático en pausa hasta reiniciar - clic para reanudar"
+
+#: lib/savedSessions.js:74
+msgid "Pause the autosave until restart"
+msgstr "Pausar el guardado automático hasta reiniciar"
+
+#: lib/savedSessions.js:85
+msgid "Could not change the autosave"
+msgstr "No se pudo cambiar el guardado automático"
+
+#: lib/savedSessions.js:113
 #, javascript-format
 msgid "Reopen %s (%d session)"
 msgid_plural "Reopen %s (%d sessions)"
 msgstr[0] "Reabrir %s (%d sesión)"
 msgstr[1] "Reabrir %s (%d sesiones)"
 
-#: lib/savedSessions.js:89
+#: lib/savedSessions.js:132
 msgid "Could not reopen the sessions"
 msgstr "No se pudieron reabrir las sesiones"
 
-#: lib/savedSessions.js:94
+#: lib/savedSessions.js:137
 msgid "Reopened your sessions"
 msgstr "Sesiones reabiertas"
 
-#: lib/savedSessions.js:104
+#: lib/savedSessions.js:147
 msgid "Could not save every session"
 msgstr "No se pudieron guardar todas las sesiones"
 
-#: lib/savedSessions.js:110
+#: lib/savedSessions.js:153
 msgid "Saved your open sessions"
 msgstr "Sesiones abiertas guardadas"
 
@@ -1291,11 +1320,16 @@ msgstr ""
 "Ninguna todavía - ejecuta claudectl session save o espera al guardado "
 "automático"
 
-#: prefs/sessions.js:86
+#: prefs/sessions.js:90
+#, javascript-format
+msgid "Paused since %s, until restart"
+msgstr "En pausa desde las %s, hasta reiniciar"
+
+#: prefs/sessions.js:93
 msgid "Every 30 minutes"
 msgstr "Cada 30 minutos"
 
-#: prefs/sessions.js:86
+#: prefs/sessions.js:93
 msgid "Not scheduled - run ./install.sh cli"
 msgstr "No programado - ejecuta ./install.sh cli"
 

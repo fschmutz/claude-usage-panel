@@ -8,6 +8,12 @@ semantic versioning.
 
 ### Added
 
+- Pause the session autosave until the next boot: `claudectl session autosave
+  pause | resume | status`, and a pause icon in both dropdown headers. While
+  paused, the scheduled runs write and prune nothing, so the newest snapshot
+  stays the one Reopen brings back; Save still writes. Both panels show an
+  amber "Autosave paused" strip with a Resume button and two amber bars in
+  the top-bar gauge. The pause ends by itself at the next boot.
 - `claudectl routine list | get | update`: the claude.ai cloud scheduled
   tasks of any saved login, read with that login's own token, and a prompt
   change without opening claude.ai. `update` is a dry run (diff, account,
@@ -70,6 +76,9 @@ semantic versioning.
 
 ### Fixed
 
+- macOS Settings ▸ Saved sessions no longer reads "Every 30 minutes" when the
+  autosave agent is not loaded: it says paused, or not running until the next
+  login.
 - `claudectl account exec` no longer passes Volta's `_VOLTA_TOOL_RECURSION`
   flag to the command it runs: the same inherited marker that broke every
   node hook of a reopened session also broke those of
