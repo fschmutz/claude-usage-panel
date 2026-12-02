@@ -4,7 +4,6 @@
 // throwaway, the Keychain is fake. No network, no real ~/.claude.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -173,6 +172,15 @@ test('exec: a dir left by a dead run is synced back and removed; a live run\'s i
   assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-from-crash');
 });
 
+// What versions before the scrypt seed wrote in .exec-seed: the sha256 hex of
+// "<access token>\n<refresh token>", written out here for the fake tokens the
+// tests seed, so the suite itself never hashes a credential.
+const LEGACY_SEED = {
+  'at-perso\nrt-perso': '5ec3d06836ac5a6781cda7c8fa4bf56176c6db22f98f81fa8a90222431b8d353',
+  'at-perso\nrt-spent': 'bf84d418f3bd058f6223ddcbe70e2602112af75343d58445f509ed9371d7b56f',
+  'at-moved\nrt-moved': '98e05d80c56a7c252278fa15dd09370b712786fd31ec906cc4898db428214f11',
+};
+
 test('exec: the seed is a salted scrypt digest, never a bare hash of the tokens', async () => {
   const t = setup();
   let seed = '';
@@ -180,14 +188,12 @@ test('exec: the seed is a salted scrypt digest, never a bare hash of the tokens'
     seed = fs.readFileSync(path.join(t.io.tmpdir, t.left()[0], '.exec-seed'), 'utf8').trim();
   }});
   assert.match(seed, /^scrypt:[0-9a-f]{32}:[0-9a-f]{64}$/);
-  const bare = crypto.createHash('sha256').update('at-perso\nrt-perso', 'utf8').digest('hex');
-  assert.ok(!seed.includes(bare), 'no unsalted digest of the tokens on disk');
+  assert.ok(!seed.includes(LEGACY_SEED['at-perso\nrt-perso']), 'no unsalted digest of the tokens on disk');
 });
 
 test('exec: a dir seeded by an older version (bare digest) is written back only when its copy is newer', async () => {
   const t = setup();
-  // What versions before the scrypt seed wrote: sha256 of the seeded tokens.
-  const legacy = (o) => crypto.createHash('sha256').update(`${o.accessToken}\n${o.refreshToken}`, 'utf8').digest('hex');
+  const legacy = (o) => LEGACY_SEED[`${o.accessToken}\n${o.refreshToken}`];
   const leftover = (pid, oauth, seeded = oauth) => {
     const dir = path.join(t.io.tmpdir, `${EXEC_PREFIX}${pid}-abc123`);
     fs.mkdirSync(dir, {recursive: true});
