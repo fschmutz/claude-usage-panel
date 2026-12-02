@@ -6,6 +6,8 @@ semantic versioning.
 
 ## [Unreleased]
 
+## [3.13.0] - 2026-12-02
+
 ### Added
 
 - Pause the session autosave until the next boot: `claudectl session autosave
