@@ -15,7 +15,8 @@
 // - Claude Code rotates tokens as it runs: after the child exits, a rotated
 //   login for the same account is written back into the profile, or the
 //   profile would keep a dead refresh token. ONLY a rotated one: the dir's
-//   seed (`.exec-seed`, a hash of the tokens copied in) tells "the child
+//   seed (`.exec-seed`, a salted scrypt digest of the tokens copied in -
+//   never a bare hash of a credential) tells "the child
 //   rotated" from "the store moved on meanwhile", and a copy the child never
 //   rotated is never written over a newer profile (its refresh token may be
 //   spent).
@@ -42,6 +43,7 @@
 // MCP server or setting comes along - the config dir holds the login and
 // those hooks only.
 
+import {Buffer} from 'node:buffer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,8 +61,29 @@ import {pidAlive} from './procs.js';
 export const EXEC_PREFIX = 'claude-exec-';
 /** The least token lifetime a run starts with (1 h). */
 const EXEC_MIN_TTL_MS = 60 * 60_000;
-/** Hash of the tokens a dir was seeded with: what "not rotated" means. */
+/** Digest of the tokens a dir was seeded with: what "not rotated" means. */
 const SEED_FILE = '.exec-seed';
+const SEED_SALT_BYTES = 16;
+const SEED_KEY_BYTES = 32;
+const SEED_RE = new RegExp(`^scrypt:([0-9a-f]{${SEED_SALT_BYTES * 2}}):([0-9a-f]{${SEED_KEY_BYTES * 2}})$`);
+const tokenText = (oauth) => `${oauth?.accessToken ?? ''}\n${oauth?.refreshToken ?? ''}`;
+
+/** `scrypt:<salt>:<key>` of `oauth`'s tokens, with a fresh salt. */
+function seedOf(oauth) {
+  const salt = crypto.randomBytes(SEED_SALT_BYTES);
+  const key = crypto.scryptSync(tokenText(oauth), salt, SEED_KEY_BYTES);
+  return `scrypt:${salt.toString('hex')}:${key.toString('hex')}`;
+}
+
+/** true when `oauth` is what `seed` was made from, false when not, null for
+ *  a seed this version does not write (a bare sha256 from before the scrypt
+ *  seed): the caller then decides by expiry. */
+function seededWith(seed, oauth) {
+  const m = SEED_RE.exec(seed);
+  if (!m) return null;
+  const key = crypto.scryptSync(tokenText(oauth), Buffer.from(m[1], 'hex'), SEED_KEY_BYTES);
+  return crypto.timingSafeEqual(key, Buffer.from(m[2], 'hex'));
+}
 /** The Claude-in-Chrome native-messaging host manifest Claude Code writes. */
 export const NATIVE_HOST = 'com.anthropic.claude_code_browser_extension.json';
 /** Every Chromium-family browser config dir whose NativeMessagingHosts/ it may write. */
@@ -98,7 +121,6 @@ export function openAccountExec(io = {}) {
   const storeIn = (configDir) => openStore({...io, env: childEnv(env, configDir)});
 
   const sha256Hex = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
-  const seedOf = (oauth) => sha256Hex(`${oauth?.accessToken ?? ''}\n${oauth?.refreshToken ?? ''}`);
 
   /** Keychain item of `configDir`, guarded: never one the live login uses. */
   function dirService(configDir) {
@@ -130,7 +152,9 @@ export function openAccountExec(io = {}) {
     } catch {
       // no seed: an older dir
     }
-    if (seed && seed === seedOf(now)) return false;
+    // An older version's seed cannot be checked: write back only a copy that
+    // expires after the profile's, i.e. one the child rotated past it.
+    if (seed && (seededWith(seed, now) ?? !(Number(now?.expiresAt) > Number(was.expiresAt)))) return false;
     store.writeProfile({...profile, credentials: creds, savedAt: new Date(store.now()).toISOString()});
     return true;
   }

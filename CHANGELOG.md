@@ -70,6 +70,10 @@ semantic versioning.
 
 ### Fixed
 
+- `account exec`: the dir's `.exec-seed` is a salted scrypt digest of the
+  tokens copied in, no longer a bare sha256 of a credential (CodeQL
+  js/insufficient-password-hash). A dir an older version seeded is still
+  read: its copy is written back only when it expires after the profile's.
 - usage-footer: `claude plugin validate --strict` passes on Claude Code
   2.1.331, which typechecks the hooks without allowJs and failed on TS7016
   for every plain-JS import. `scripts/sync-footer-pure.sh` now writes the
