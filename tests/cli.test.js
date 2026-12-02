@@ -12,6 +12,7 @@ import {main} from '../claude-code/claudectl.js';
 import {commandSynopsis, helpRequest} from '../claude-code/cli-help.js';
 import * as accountCli from '../claude-code/account-cli.js';
 import * as codexCli from '../claude-code/codex-cli.js';
+import * as routineCli from '../claude-code/routine-cli.js';
 import * as sessionCli from '../claude-code/session-cli.js';
 import * as waitingCli from '../claude-code/waiting-cli.js';
 import {nodeOnlyBin, run, sandboxHome, stubbedHome} from './helpers.js';
@@ -57,7 +58,7 @@ test('helpRequest: --help / -h anywhere, `help` only as the first or second word
     assert.equal(helpRequest(['session', 'open']), null);
 });
 
-const GROUPS = {account: accountCli, codex: codexCli, session: sessionCli, waiting: waitingCli};
+const GROUPS = {account: accountCli, codex: codexCli, routine: routineCli, session: sessionCli, waiting: waitingCli};
 
 test('every command a group lists has its own --help page with a details paragraph', async (t) => {
     const io = sandboxHome(t);

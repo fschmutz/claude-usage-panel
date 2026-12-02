@@ -231,6 +231,9 @@ for every other session. Two
 long `exec` runs of the same NAME at once can both rotate its token; keep
 concurrent runs short.
 
+The cloud scheduled tasks of a saved login are read and edited with
+[`claudectl routine`](Routines.md), on that login's own token.
+
 ## An isolated Chrome per account
 
 `claudectl account chrome [NAME] [--url=U]` opens Google Chrome with a profile

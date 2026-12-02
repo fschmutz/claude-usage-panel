@@ -277,6 +277,8 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── awake.js            # openAwake(io): the awake session, the recovery journal, the lock, the readings
 ├── awake-worker.js     # the detached holder: owns the inhibitor child and the floors for one session
 ├── awake-cli.js        # `claudectl awake`: status, on, off, extend, recover
+├── routines.js         # openRoutines(io, NAME): a saved login's cloud routines (CCR triggers API), the prompt edit
+├── routine-cli.js      # `claudectl routine`: list, get, update (dry run; --execute needs the name typed)
 └── claudectl.js        # the claudectl entry point: dispatches to the groups
 
 mcp/                    # MCP server (Claude Code, Cursor…)

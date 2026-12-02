@@ -111,6 +111,11 @@ export function pauseDir(io) {
   return path.join(stateDir(io), 'pause');
 }
 
+/** `claudectl routine update`: the routine as it stood before each write. */
+export function routinesDir(io) {
+  return path.join(stateDir(io), 'routines');
+}
+
 /** `claudectl account chrome`: one isolated Chrome profile per saved
  *  account, kept between launches (account-chrome.js). */
 export function chromeProfilesDir(io) {

@@ -432,8 +432,14 @@ and the Swift twin together, and keep the fixture matching.
   (which window and tab each session sits in, from a precedence-ordered
   `SOURCES` table; AppleScript only on an interactive `save`, never the
   autosave; Node-only), `tools.js` (tool lookup on PATH plus Homebrew/system
-  dirs, for a scheduler's minimal PATH). **One CLI, `claudectl`**:
-  `claudectl.js` only dispatches `account …`, `session …`, `codex …` and
+  dirs, for a scheduler's minimal PATH), `routines.js` / `routine-cli.js`
+  (`claudectl routine list | get | update`: a saved login's claude.ai cloud
+  routines over the CCR triggers API; `update` sends the live job_config
+  with only the prompt swapped, and `--execute` applies only once the
+  routine's name is typed at /dev/tty - no flag skips it, refused under
+  `CLAUDECODE`; Node-only). **One CLI, `claudectl`**:
+  `claudectl.js` only dispatches `account …`, `session …`, `codex …`,
+  `routine …` and
   `waiting …` to their `<group>-cli.js`; a new command group is a new
   `<group>-cli.js` exporting `main(argv, io)` + `HELP`, never a new binary.
 - **`mcp/`** - the MCP server: `server.js` is transport + `get_usage` only,
