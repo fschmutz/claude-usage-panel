@@ -23,19 +23,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root="$PWD"
 dir=tools/typescript
-want="$(sed -n 's/^ *"typescript": *"\([0-9][0-9.]*\)".*/\1/p' "$dir/package.json")"
-[ -n "$want" ] || {
-    echo "typecheck-footer: no typescript version pinned in $dir/package.json" >&2
-    exit 1
-}
-have=""
-if [ -f "$dir/node_modules/typescript/package.json" ]; then
-    have="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$dir/node_modules/typescript/package.json" | head -1)"
-fi
-if [ "$have" != "$want" ]; then
-    echo "typecheck-footer: installing typescript $want into $dir/node_modules" >&2
-    npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund --silent
-fi
+# shellcheck source=scripts/lib/pinned-npm.sh
+. scripts/lib/pinned-npm.sh
+pinned_npm_install "$dir" typescript typecheck-footer
 
 types="${CLAUDE_CODE_TYPES:-}"
 if [ -z "$types" ] && [ -d footer/.claude-plugin/types/claude-code ]; then

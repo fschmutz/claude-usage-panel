@@ -11,32 +11,18 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 dir=tools/knip
-want="$(sed -n 's/^ *"knip": *"\([0-9][0-9.]*\)".*/\1/p' "$dir/package.json")"
-[ -n "$want" ] || {
-    echo "knip.sh: no knip version pinned in $dir/package.json" >&2
-    exit 1
-}
-# Not installed yet is the first run, not an error: a sed on the missing
-# file exits 2, and under pipefail that killed the hook with no message.
-have=""
-if [ -f "$dir/node_modules/knip/package.json" ]; then
-    have="$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$dir/node_modules/knip/package.json" | head -1)"
-fi
-if [ "$have" != "$want" ]; then
-    echo "knip.sh: installing knip $want into $dir/node_modules" >&2
-    # --ignore-scripts: a transitive install script from a later bump must not
-    # run on every commit. knip needs none (native code ships as optional
-    # platform packages).
-    if ! npm ci --prefix "$dir" --ignore-scripts --no-audit --no-fund --silent; then
-        # Offline on a workstation: say so and let the commit through - CI's
-        # lint job installs it and is the gate. In CI it is a failure.
-        if [ -n "${CI:-}" ]; then
-            echo "knip.sh: could not install knip $want" >&2
-            exit 1
-        fi
-        echo "knip.sh: could not install knip $want (offline?) - knip NOT run here; CI's lint job runs it" >&2
-        exit 0
+# shellcheck source=scripts/lib/pinned-npm.sh
+. scripts/lib/pinned-npm.sh
+if ! pinned_npm_install "$dir" knip knip.sh; then
+    # Offline on a workstation: say so and let the commit through - CI's
+    # lint job installs it and is the gate. In CI it is a failure.
+    want="$(sed -n 's/^ *"knip": *"\([0-9][0-9.]*\)".*/\1/p' "$dir/package.json")"
+    if [ -n "${CI:-}" ]; then
+        echo "knip.sh: could not install knip $want" >&2
+        exit 1
     fi
+    echo "knip.sh: could not install knip $want (offline?) - knip NOT run here; CI's lint job runs it" >&2
+    exit 0
 fi
 # A configuration hint (a stale or redundant knip.jsonc entry) is config debt
 # and fails like a finding.

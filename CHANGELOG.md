@@ -70,6 +70,13 @@ semantic versioning.
 
 ### Fixed
 
+- usage-footer: `claude plugin validate --strict` passes on Claude Code
+  2.1.331, which typechecks the hooks without allowJs and failed on TS7016
+  for every plain-JS import. `scripts/sync-footer-pure.sh` now writes the
+  `.d.ts` of `gauges.js` and each `pure/` copy with the pinned TypeScript,
+  and `--check` fails on a stale one. The pinned-tool install of
+  `knip.sh`, `typecheck-footer.sh` and the sync is one helper,
+  `scripts/lib/pinned-npm.sh`.
 - GNOME: locking the screen no longer kills a saved login. destroy() (every
   lock) aborted the panel's HTTP session with a token refresh still on it; the
   server had rotated the refresh token, the answer was dropped, and the profile
