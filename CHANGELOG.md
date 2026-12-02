@@ -79,6 +79,10 @@ semantic versioning.
 - macOS Settings ▸ Saved sessions no longer reads "Every 30 minutes" when the
   autosave agent is not loaded: it says paused, or not running until the next
   login.
+- `claudectl account exec` no longer passes Volta's `_VOLTA_TOOL_RECURSION`
+  flag to the command it runs: the same inherited marker that broke every
+  node hook of a reopened session also broke those of
+  `account exec NAME -- claude`.
 - `account exec`: the dir's `.exec-seed` is a salted scrypt digest of the
   tokens copied in, no longer a bare sha256 of a credential (CodeQL
   js/insufficient-password-hash). A dir an older version seeded is still
