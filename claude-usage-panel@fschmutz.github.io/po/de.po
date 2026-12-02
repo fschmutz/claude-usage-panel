@@ -30,125 +30,130 @@ msgstr "Aktualisiert %s"
 msgid "Claude ?"
 msgstr "Claude ?"
 
-#: lib/accountsSection.js:81
+#: lib/accountsSection.js:82
 #, javascript-format
 msgid "Incomplete switch to %s - the login may be half-installed."
 msgstr ""
 "Unvollständiger Wechsel zu %s - die Anmeldung ist möglicherweise nur halb "
 "installiert."
 
-#: lib/accountsSection.js:83
+#: lib/accountsSection.js:84
 #, javascript-format
 msgid "%s's credentials and account block disagree."
 msgstr "Anmeldedaten und Kontoblock von %s stimmen nicht überein."
 
-#: lib/accountsSection.js:85
+#: lib/accountsSection.js:86
 #, javascript-format
 msgid "Signed in as %s, but this login is not saved."
 msgstr "Angemeldet als %s, diese Anmeldung ist aber nicht gespeichert."
 
-#: lib/accountsSection.js:87
+#: lib/accountsSection.js:88
 #, javascript-format
 msgid "%s: login expired - a new sign-in is the only fix."
 msgstr "%s: Anmeldung abgelaufen - nur eine neue Anmeldung hilft."
 
-#: lib/accountsSection.js:89
+#: lib/accountsSection.js:90
 #, javascript-format
 msgid "%s: the stored login was refused - sign in again."
 msgstr "%s: Die gespeicherte Anmeldung wurde abgelehnt - erneut anmelden."
 
-#: lib/accountsSection.js:91
+#: lib/accountsSection.js:92
 #, javascript-format
 msgid "%s: no usage reading right now."
 msgstr "%s: derzeit kein Nutzungswert."
 
-#: lib/accountsSection.js:99
+#: lib/accountsSection.js:100
 msgid "Finish switch"
 msgstr "Wechsel abschließen"
 
-#: lib/accountsSection.js:101
+#: lib/accountsSection.js:102
 msgid "Repair"
 msgstr "Reparieren"
 
-#: lib/accountsSection.js:103
+#: lib/accountsSection.js:104
 #, javascript-format
 msgid "Save as %s"
 msgstr "Als %s speichern"
 
-#: lib/accountsSection.js:105
+#: lib/accountsSection.js:106
 msgid "Copy sign-in command"
 msgstr "Anmeldebefehl kopieren"
 
-#: lib/accountsSection.js:107
+#: lib/accountsSection.js:108
 msgid "Retry"
 msgstr "Erneut versuchen"
 
-#: lib/accountsSection.js:130 prefs.js:39 prefs/accounts.js:22
+#: lib/accountsSection.js:131 prefs/accounts.js:22 prefs.js:39
 msgid "Accounts"
 msgstr "Konten"
 
-#: lib/accountsSection.js:134
+#: lib/accountsSection.js:135
 msgid "Next"
 msgstr "Weiter"
 
-#: lib/accountsSection.js:213
+#: lib/accountsSection.js:214
 #, javascript-format
 msgid "Next walks %s and wraps. Up next: %s."
 msgstr "„Weiter“ durchläuft %s und beginnt von vorn. Als Nächstes: %s."
 
-#: lib/accountsSection.js:240
+#: lib/accountsSection.js:241
 msgid "(login expired)"
 msgstr "(Anmeldung abgelaufen)"
 
-#: lib/accountsSection.js:242
+#: lib/accountsSection.js:243
 msgid "(refresh failed)"
 msgstr "(Aktualisierung fehlgeschlagen)"
 
-#: lib/accountsSection.js:244
+#: lib/accountsSection.js:245
 msgid "(no reading)"
 msgstr "(kein Wert)"
 
-#: lib/accountsSection.js:325
+#: lib/accountsSection.js:326
 #, javascript-format
 msgid "Auto-switch at %d%% · on"
 msgstr "Automatisch wechseln bei %d%% · an"
 
-#: lib/accountsSection.js:326
+#: lib/accountsSection.js:327
 #, javascript-format
 msgid "Auto-switch at %d%% · off"
 msgstr "Automatisch wechseln bei %d%% · aus"
 
-#: lib/accountsSection.js:495
+#: lib/accountsSection.js:496
 #, javascript-format
 msgid "saved as %s"
 msgstr "als %s gespeichert"
 
-#: lib/accountsSection.js:505
+#: lib/accountsSection.js:509
+#, javascript-format
+msgid "copied `%s` - run it in a terminal, then click Authorize"
+msgstr "`%s` kopiert - im Terminal ausführen, dann auf Authorize klicken"
+
+#: lib/accountsSection.js:510
 #, javascript-format
 msgid "copied `%s` - run it, then save the login again"
 msgstr "`%s` kopiert - ausführen und die Anmeldung erneut speichern"
 
 #
-#: lib/accountsSection.js:510
+#: lib/accountsSection.js:515
 msgid "re-reading…"
 msgstr "wird neu gelesen…"
 
-#: lib/accountsSection.js:529
+#: lib/accountsSection.js:534
 #, javascript-format
 msgid "%s was already the login"
 msgstr "%s war bereits die aktive Anmeldung"
 
-#: lib/accountsSection.js:533
+#: lib/accountsSection.js:538
 #, javascript-format
 msgid "Switched %s → %s: %s was at %d%%"
 msgstr "Gewechselt %s → %s: %s stand bei %d%%"
 
-#: lib/accountsSection.js:535
+#: lib/accountsSection.js:540
 #, javascript-format
 msgid "Switched %s → %s"
 msgstr "Gewechselt %s → %s"
 
-#: lib/accountsSection.js:538
+#: lib/accountsSection.js:543
 #, javascript-format
 msgid " - %d running session keeps the old login until restarted"
 msgid_plural " - %d running sessions keep the old login until restarted"
@@ -156,14 +161,14 @@ msgstr[0] " - %d laufende Sitzung behält die alte Anmeldung bis zum Neustart"
 msgstr[1] ""
 " - %d laufende Sitzungen behalten die alte Anmeldung bis zum Neustart"
 
-#: lib/accountsSection.js:542 lib/claudectl.js:27 lib/claudectl.js:33
+#: lib/accountsSection.js:547 lib/claudectl.js:27 lib/claudectl.js:33
 #: lib/headerBar.js:43 lib/samples.js:67 lib/samples.js:71
 #: lib/sessionsSection.js:171 lib/sessionsSection.js:184
 #: lib/waitingSection.js:123 lib/waitingSection.js:131
 msgid "Claude usage"
 msgstr "Claude-Nutzung"
 
-#: lib/accountsSection.js:546
+#: lib/accountsSection.js:551
 #, javascript-format
 msgid "now on %s"
 msgstr "jetzt auf %s"
@@ -717,14 +722,6 @@ msgstr ""
 "Installieren Sie claudectl (./install.sh cli), um zu einer wartenden Sitzung "
 "zu springen."
 
-#: prefs.js:35
-msgid "General"
-msgstr "Allgemein"
-
-#: prefs.js:46
-msgid "Integrations"
-msgstr "Integrationen"
-
 #: prefs/accounts.js:23
 msgid ""
 "Save the login Claude Code holds now under a name (PRO, PERSO) and switch "
@@ -1142,6 +1139,14 @@ msgstr ""
 "gezeigten Prozentwerte die, die die codex-CLI bei der letzten Antwort der "
 "API aufgezeichnet hat - mit Zeitstempel. Die Anmeldungen verwaltet "
 "`claudectl codex`."
+
+#: prefs.js:35
+msgid "General"
+msgstr "Allgemein"
+
+#: prefs.js:46
+msgid "Integrations"
+msgstr "Integrationen"
 
 #: prefs/pings.js:21
 msgid "Session pings"

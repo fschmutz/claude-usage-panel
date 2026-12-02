@@ -113,6 +113,12 @@ running on, not even when the account being polled *is* the live login.
 rotates, `~/.claude/.credentials.json` and `~/.claude.json` do not, and a
 refused refresh leaves every one of them as it was.
 
+A refresh, once sent, always lands in the profile. On GNOME the exchange runs
+on an HTTP session of its own: the panel's shared one is aborted on every
+screen lock, and an exchange cut off after the server rotated the token used
+to leave the profile with a spent refresh token (the next refresh: HTTP 400).
+Since the server keeps no second copy, a dropped answer is a dead login.
+
 ## What a row says when something is wrong
 
 A stored login's own dates are not the whole story: a token whose `expiresAt`
@@ -208,8 +214,11 @@ hooks when `./install.sh pause` is in (so the session can be paused and gets
 [`claudectl session send`](Pause.md#messages-between-sessions) messages) - no
 other settings, hooks or MCP servers - and `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`,
 `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` are dropped
-from its environment. A stale token is refreshed first; a token the command
-rotates is written back to PERSO, never to the current login; the dir (and on
+from its environment. A token with less than an hour left is refreshed
+first, so a panel never needs to refresh PERSO under a running command; a token
+the command rotates is written back to PERSO, never to the current login, and
+a copy it never rotated is never written back (the dir's `.exec-seed` tells the
+two apart: the store may have moved on, and that copy's refresh token be spent); the dir (and on
 macOS its own Keychain item) is removed when the command exits, and one left
 by a run that died is synced back and removed by the next `exec`. The current
 login itself is refused: Claude Code holds its single-use refresh token.
@@ -222,25 +231,65 @@ for every other session. Two
 long `exec` runs of the same NAME at once can both rotate its token; keep
 concurrent runs short.
 
+The cloud scheduled tasks of a saved login are read and edited with
+[`claudectl routine`](Routines.md), on that login's own token.
+
 ## An isolated Chrome per account
 
-`claudectl account chrome NAME [--url=U]` opens Google Chrome with a profile of
-its own for NAME, kept (mode 0700) under
+`claudectl account chrome [NAME] [--url=U]` opens Google Chrome with a profile
+of its own for NAME (the current login when NAME is left out), kept (mode 0700) under
 `<state dir>/claude-usage-panel/chrome/NAME`. The main Chrome profile is never
 read or written. Claude-in-Chrome pairs a browser with the Claude Code
 sessions of the same claude.ai account, so a session on NAME (the current
 login, or `claudectl account exec NAME -- claude`) drives this window and no
 other.
 
-The first launch opens two tabs: claude.ai sign-in and the extension's Web
-Store page. Sign in as NAME and add the extension, once; both stay in the
-profile. This step cannot be automated. The stored login is an API token,
-not a claude.ai web session, and no password goes through a tool. Branded
-Chrome also ignores `--load-extension` (137+), and force-install policy is
-system-wide. Later launches open `--url` (default claude.ai). Every launch
+Every launch prints what the profile holds (claude.ai: signed in / NOT signed
+in / unknown, from its `sessionKey` cookie; extension: installed / MISSING,
+from its entry in the profile's Preferences and the folder it names) and opens
+the claude.ai sign-in tab only when it is signed out. Sign in as NAME once
+(the stored login is an API token, not a claude.ai web session, and no
+password goes through a tool); it stays in the profile.
+
+A missing extension is installed before Chrome starts, with no click: its
+files are copied from a profile of the main Chrome that has it (offline, the
+version already in use), else downloaded as a CRX from the Web Store's update
+service, and the profile's `Default/Preferences` gets the entry Chrome writes
+for a Web Store install, granting exactly the permissions the extension's
+manifest declares. Measured on branded Chrome 158 (Linux, 2026-11-20): the
+extension loads at the next start and stays. What does not work, measured:
+`--load-extension` (removed from branded Chrome 137+), an `External
+Extensions/<id>.json` in the user-data-dir, the Web Store tab of a fresh
+profile (it stops on consent.google.com), and policy (system-wide, root).
+Nothing is written while that profile's Chrome runs (Chrome rewrites its
+Preferences on exit): close it and rerun. On macOS the install is not proven,
+so the Web Store tab opens there instead, as it does after a failed install.
+
+The extension keeps its own claude.ai sign-in (an OAuth login in its
+`chrome.storage.local`), separate from the website's session, and Claude Code
+pairs only with a signed-in extension: a fresh install is NOT CONNECTED until
+then. While its storage holds none of the keys a signed-in extension writes
+(`tokenOrg`, `tokenScope`; names only, never a value),
+each launch opens the extension's own page
+(`chrome-extension://<id>/sidepanel.html`): click Sign in, then Authorize on
+claude.ai, once. `--check` names it as the reason.
+Every launch
 lays the extension's native-messaging manifest inside the profile, naming the
 live login's `~/.claude/chrome/chrome-native-host`. Claude Code writes that
 host on its first `/chrome`; until then the command refuses.
+
+`claudectl account chrome [NAME] --check [--json]` opens nothing: it asks
+Claude-in-Chrome as NAME (`claude -p --chrome` calling `tabs_context_mcp`,
+read as stream-json; through `account exec` when NAME is not the current
+login) and prints CONNECTED, NOT CONNECTED or INCONCLUSIVE, exit 0 only when
+connected. When not, it lists the reasons read from the files: the live
+native host, each manifest, the extension in NAME's profile and in the main
+Chrome's profiles, the claude.ai sign-in, whether each Chrome runs (its
+`SingletonLock` pid); "signed in to another account" is the inference left
+once those are fine. It then probes every other saved account, one after the
+other, to say which one the extensions answer: the main Chrome for certain
+only when that account's own Chrome is not running with the extension. Each
+probe is a short `claude -p` run on that account, up to 2 minutes.
 
 Sign in with the link claude.ai mails, never a password: open
 `claudectl account chrome NAME --url=https://claude.ai/login`, type the
@@ -249,6 +298,50 @@ open the link from the mail with `claudectl account chrome NAME --url=<link>`.
 Each link works once. Google sign-in is not needed, and cannot be automated
 either: Google rejects a DevTools-driven Chrome with "This browser or app may
 not be secure" (measured 2026-11-09).
+
+## A fresh sign-in for a dead login
+
+A saved login whose refresh token is gone (`expired`) or refused
+(`refresh-failed`) cannot be refreshed: only a new sign-in helps.
+`claudectl account login NAME` does it without touching the current login:
+`claude auth login --email <NAME's email>` runs in a throwaway config dir, and
+its browser step opens in NAME's own Chrome (`account chrome --devtools`,
+above), which is already signed in to claude.ai as NAME. The command drives
+that page through a loopback DevTools port: it brings the window to the front,
+clicks Authorize, and follows the redirect to the CLI's localhost callback,
+which ends the login by itself; the new credentials go into NAME's profile and
+that Chrome is closed, every window of it (the DevTools port must not outlive
+the login). A Chrome of NAME that was already running is left alone. A code
+page instead of the redirect has its one-time code handed to the CLI's stdin,
+never printed. A failure names its step: page not loaded, signed out, button
+missing, Authorize stayed disabled, click with no redirect (with what the page
+says), callback refused.
+
+Why the window must have focus: claude.ai keeps Authorize disabled until its
+window has held focus for 700 ms, and disables it again on blur. A window a
+background process opens on GNOME Wayland gets no focus, so the button stays
+greyed and a first click only focuses the window (measured 2026-11-22; the
+CLI itself was alive, listening on 127.0.0.1, redirect_uri localhost).
+
+Two steps stay a human's, and the command says so and keeps waiting: the
+click when NAME's Chrome was already open without DevTools (click inside the
+window, then Authorize), and the hCaptcha challenge claude.ai answers a
+DevTools click with (measured 2026-11-22: every time, `navigator.webdriver`
+being true there). The challenge is never touched by the command. NAME's Chrome must hold a claude.ai
+session first (a live `sessionKey` cookie, read by name and date only from a
+copy of the profile's cookie store); signed out, the command stops at once and
+names the sign-in step instead of waiting. The page opens alone
+(`account chrome --only`), never with the sign-in or Web Store tabs. A sign-in that comes back as another
+account is not saved, and the current login is refused (Claude Code holds it:
+run `claude auth login` directly).
+
+`claudectl account login --expired` does the same for every saved login a new
+sign-in would repair (it fetches usage first, so a refused token counts),
+one after the other; one that fails or times out does not stop the rest.
+`--wait=S` gives up on a missing click after S seconds (default 600),
+`--dry-run` only says what would run. With claudectl installed, the panels'
+"Copy sign-in command" button copies `claudectl account login NAME`; without
+it, `claude auth login`, which replaces the current login.
 
 ## When a percentage is not shown
 

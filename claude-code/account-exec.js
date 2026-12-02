@@ -8,11 +8,18 @@
 // The rules, each pinned by tests/account-exec.test.js:
 // - The live login is refused: Claude Code holds its single-use refresh token,
 //   and a second holder refreshing it would log the live session out.
-// - A stale stored token is refreshed first, under the store's refresh lock
-//   (accessTokenFor), so the child starts with a token that lasts.
+// - A stored token with less than EXEC_MIN_TTL_MS left is refreshed first,
+//   under the store's refresh lock, so the child starts with a token that
+//   outlives the run: a panel poll that refreshes NAME's stored copy while the
+//   child holds the same refresh token spends it under the child.
 // - Claude Code rotates tokens as it runs: after the child exits, a rotated
 //   login for the same account is written back into the profile, or the
-//   profile would keep a dead refresh token.
+//   profile would keep a dead refresh token. ONLY a rotated one: the dir's
+//   seed (`.exec-seed`, a salted scrypt digest of the tokens copied in -
+//   never a bare hash of a credential) tells "the child
+//   rotated" from "the store moved on meanwhile", and a copy the child never
+//   rotated is never written over a newer profile (its refresh token may be
+//   spent).
 // - The dir is `<scratch>/claude-exec-<pid>-XXXXXX`, mode 0700, removed when
 //   the child exits. One left by a run that died (its pid is gone) is synced
 //   back and removed by the next exec, so a crash never strands the only live
@@ -36,6 +43,7 @@
 // MCP server or setting comes along - the config dir holds the login and
 // those hooks only.
 
+import {Buffer} from 'node:buffer';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,10 +59,35 @@ import {readJSON} from './private-fs.js';
 import {pidAlive} from './procs.js';
 
 export const EXEC_PREFIX = 'claude-exec-';
+/** The least token lifetime a run starts with (1 h). */
+const EXEC_MIN_TTL_MS = 60 * 60_000;
+/** Digest of the tokens a dir was seeded with: what "not rotated" means. */
+const SEED_FILE = '.exec-seed';
+const SEED_SALT_BYTES = 16;
+const SEED_KEY_BYTES = 32;
+const SEED_RE = new RegExp(`^scrypt:([0-9a-f]{${SEED_SALT_BYTES * 2}}):([0-9a-f]{${SEED_KEY_BYTES * 2}})$`);
+const tokenText = (oauth) => `${oauth?.accessToken ?? ''}\n${oauth?.refreshToken ?? ''}`;
+
+/** `scrypt:<salt>:<key>` of `oauth`'s tokens, with a fresh salt. */
+function seedOf(oauth) {
+  const salt = crypto.randomBytes(SEED_SALT_BYTES);
+  const key = crypto.scryptSync(tokenText(oauth), salt, SEED_KEY_BYTES);
+  return `scrypt:${salt.toString('hex')}:${key.toString('hex')}`;
+}
+
+/** true when `oauth` is what `seed` was made from, false when not, null for
+ *  a seed this version does not write (a bare sha256 from before the scrypt
+ *  seed): the caller then decides by expiry. */
+function seededWith(seed, oauth) {
+  const m = SEED_RE.exec(seed);
+  if (!m) return null;
+  const key = crypto.scryptSync(tokenText(oauth), Buffer.from(m[1], 'hex'), SEED_KEY_BYTES);
+  return crypto.timingSafeEqual(key, Buffer.from(m[2], 'hex'));
+}
 /** The Claude-in-Chrome native-messaging host manifest Claude Code writes. */
-const NATIVE_HOST = 'com.anthropic.claude_code_browser_extension.json';
+export const NATIVE_HOST = 'com.anthropic.claude_code_browser_extension.json';
 /** Every Chromium-family browser config dir whose NativeMessagingHosts/ it may write. */
-const BROWSER_DIRS = {
+export const BROWSER_DIRS = {
   linux: ['.config/google-chrome', '.config/google-chrome-beta', '.config/chromium',
     '.config/BraveSoftware/Brave-Browser', '.config/microsoft-edge'],
   darwin: ['Library/Application Support/Google/Chrome', 'Library/Application Support/Chromium',
@@ -66,7 +99,7 @@ export const DROPPED_ENV = [
 ];
 
 /** The environment the child runs in: ours, pointed at `configDir`. */
-function childEnv(env, configDir) {
+export function childEnv(env, configDir) {
   const out = {...env, CLAUDE_CONFIG_DIR: configDir};
   for (const k of DROPPED_ENV) delete out[k];
   return out;
@@ -110,6 +143,18 @@ export function openAccountExec(io = {}) {
     const was = profile.credentials?.claudeAiOauth ?? {};
     const now = creds.claudeAiOauth;
     if (now.refreshToken === was.refreshToken && now.accessToken === was.accessToken) return false;
+    // The child never rotated what it was given: the profile moved on without
+    // it, and the dir's copy may hold a spent refresh token. (A dir from
+    // before the seed existed has none and is written back as it always was.)
+    let seed = null;
+    try {
+      seed = fs.readFileSync(path.join(configDir, SEED_FILE), 'utf8').trim();
+    } catch {
+      // no seed: an older dir
+    }
+    // An older version's seed cannot be checked: write back only a copy that
+    // expires after the profile's, i.e. one the child rotated past it.
+    if (seed && (seededWith(seed, now) ?? !(Number(now?.expiresAt) > Number(was.expiresAt)))) return false;
     store.writeProfile({...profile, credentials: creds, savedAt: new Date(store.now()).toISOString()});
     return true;
   }
@@ -251,6 +296,7 @@ export function openAccountExec(io = {}) {
     const configDir = fs.mkdtempSync(path.join(root(), `${EXEC_PREFIX}${io.pid ?? process.pid}-`));
     fs.chmodSync(configDir, 0o700);
     fs.writeFileSync(path.join(configDir, '.exec-profile'), `${profile.name}\n`, {mode: 0o600});
+    fs.writeFileSync(path.join(configDir, SEED_FILE), `${seedOf(profile.credentials?.claudeAiOauth)}\n`, {mode: 0o600});
     recordHosts(configDir);
     const inside = storeIn(configDir);
     // On macOS the Keychain item goes first (the file does not exist yet, so
@@ -269,11 +315,26 @@ export function openAccountExec(io = {}) {
     return configDir;
   }
 
+  /** An empty config dir for a fresh sign-in (account-login.js): the same
+   *  name, mode and native-host record as an exec dir, so a run that dies is
+   *  swept the same way, but no login and no owner - nothing is synced back
+   *  from it unless the sign-in finished and was checked. */
+  function loginDir() {
+    fs.mkdirSync(root(), {recursive: true, mode: 0o700});
+    const configDir = fs.mkdtempSync(path.join(root(), `${EXEC_PREFIX}${io.pid ?? process.pid}-`));
+    fs.chmodSync(configDir, 0o700);
+    recordHosts(configDir);
+    if (platform === 'darwin') dirService(configDir); // throws if it would be the live item
+    return configDir;
+  }
+
   /**
    * Run `argv` as saved login `name`. Resolves to the child's exit code.
-   * @param {{stdio?: any}} [opts]
+   * `onSpawn(child)` sees the child as soon as it starts (its pipes, when
+   * `stdio` asked for them); `cwd` is the child's working dir.
+   * @param {{stdio?: any, cwd?: string, onSpawn?: (child: any) => void}} [opts]
    */
-  async function exec(name, argv, {stdio = 'inherit'} = {}) {
+  async function exec(name, argv, {stdio = 'inherit', cwd, onSpawn} = {}) {
     if (!argv.length) throw new Error('exec needs a command after --');
     const profile = store.readProfile(name);
     if (!profile) throw new Error(`no saved account named ${name}`);
@@ -282,10 +343,16 @@ export function openAccountExec(io = {}) {
     }
     sweep();
     await store.accessTokenFor(profile.name); // refreshes a stale token, under the lock
+    const ready = store.readProfile(profile.name);
+    const expiresAt = ready.credentials?.claudeAiOauth?.expiresAt;
+    if (Number.isFinite(expiresAt) && expiresAt - store.now() < EXEC_MIN_TTL_MS) {
+      await store.refreshProfile(ready); // under the lock; the child gets a token that lasts
+    }
     const configDir = prepare(store.readProfile(profile.name));
     try {
       return await new Promise((resolve, reject) => {
-        const child = spawn(argv[0], argv.slice(1), {stdio, env: childEnv(env, configDir)});
+        const child = spawn(argv[0], argv.slice(1), {stdio, env: childEnv(env, configDir), ...(cwd ? {cwd} : {})});
+        onSpawn?.(child);
         const forward = (sig) => () => child.kill(sig);
         const handlers = {SIGINT: forward('SIGINT'), SIGTERM: forward('SIGTERM')};
         for (const [s, h] of Object.entries(handlers)) process.on(s, h);
@@ -305,5 +372,5 @@ export function openAccountExec(io = {}) {
     }
   }
 
-  return {exec, sweep, syncBack, dirService, restoreHosts};
+  return {exec, sweep, syncBack, dirService, restoreHosts, loginDir, removeDir};
 }

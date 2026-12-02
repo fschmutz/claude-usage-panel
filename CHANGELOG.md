@@ -14,17 +14,109 @@ semantic versioning.
   stays the one Reopen brings back; Save still writes. Both panels show an
   amber "Autosave paused" strip with a Resume button and two amber bars in
   the top-bar gauge. The pause ends by itself at the next boot.
+- `claudectl routine list | get | update`: the claude.ai cloud scheduled
+  tasks of any saved login, read with that login's own token, and a prompt
+  change without opening claude.ai. `update` is a dry run (diff, account,
+  schedule, next run) unless `--execute` is given; `--execute` applies only
+  after the routine's name is typed at the terminal (refused without one and
+  under a Claude Code session, its env or a claude ancestor), refuses a
+  routine that moved since the diff, backs the old routine up 0600 under the
+  state dir's `routines/`, sends the live `job_config` with only the prompt
+  swapped, and exits 0 only when every prompt copy the routine had reads
+  back the new one and nothing else in its `job_config` moved. Output is
+  printed with control characters escaped.
+- `claudectl account login NAME` (and `--expired` for every saved login
+  whose token is gone or refused): a fresh sign-in for a dead saved login
+  without touching the current one. `claude auth login` runs in a throwaway
+  config dir with its browser step in NAME's own Chrome (`account chrome
+  --devtools`), which it drives through a loopback DevTools port: window to
+  the front (claude.ai keeps Authorize disabled until its window has focus,
+  which a background-opened window on GNOME Wayland never gets: why a human
+  click did nothing), the Authorize click, the redirect to the CLI's
+  localhost callback (or a code page's code to the CLI's stdin, never
+  printed), then that Chrome closed; a failure names its step. The hCaptcha
+  challenge claude.ai answers a DevTools click with, and the click in a
+  Chrome already open without DevTools, are handed to the human while the
+  wait goes on; the login lands in NAME's profile. A sign-in
+  as another account is not saved, a profile signed out of claude.ai is
+  refused up front with the sign-in step, and the page opens alone
+  (`account chrome --only`); `--wait=S` and `--dry-run`. With claudectl
+  installed, the panels' "Copy sign-in command" button now copies it instead
+  of `claude auth login` (which replaces the current login); pinned for both
+  ports by `reloginCommand` in `tests/fixtures/notices.json`.
+- `claudectl account chrome [NAME] --check [--json]`: probes Claude-in-Chrome
+  as NAME (`claude -p --chrome`, tabs_context_mcp, read as stream-json) and
+  prints CONNECTED, NOT CONNECTED with the reasons read from the files (native
+  host, manifests, extension, claude.ai sign-in, Chrome running) or
+  INCONCLUSIVE, exit 0 only when connected; then probes every other saved
+  account in turn to say which one the extension answers.
+
+### Changed
+
+- The scheduled `claudectl session autosave` (every 30 min) also writes the
+  current login back into its saved profile, with no network and no refresh,
+  so the tokens Claude Code rotated are kept when no panel polls (locked
+  screen, no GNOME) and the login is then replaced outside claudectl.
+- `claudectl account chrome` takes the current login when NAME is left out,
+  and prints the profile's real state (claude.ai signed in or not, extension
+  installed or missing) instead of a fixed "first launch" line. The sign-in tab
+  opens only on a signed-out profile; `--dry-run` also prints the tabs it would
+  open and where a missing extension would come from.
+- `claudectl account chrome` installs a missing Claude extension by itself
+  (Linux), before Chrome starts: copied from the main Chrome's profile that has
+  it, else downloaded from the Web Store's update service, and registered in the
+  profile's Preferences with the permissions its manifest declares. The Web
+  Store page (`chromewebstore.google.com/detail/claude/<id>`) opens only when
+  that cannot happen (macOS, the profile's Chrome running, a failed install).
+  The extension's own claude.ai sign-in (it pairs with Claude Code only once
+  signed in) is read from its storage key names (`tokenOrg` / `tokenScope`): until it is, each launch opens
+  the extension's page on its Sign in button, and `--check` gives it as the
+  reason. A `SingletonLock`
+  left by a crashed Chrome no longer counts as running.
 
 ### Fixed
 
 - macOS Settings ▸ Saved sessions no longer reads "Every 30 minutes" when the
   autosave agent is not loaded: it says paused, or not running until the next
   login.
+- `account exec`: the dir's `.exec-seed` is a salted scrypt digest of the
+  tokens copied in, no longer a bare sha256 of a credential (CodeQL
+  js/insufficient-password-hash). A dir an older version seeded is still
+  read: its copy is written back only when it expires after the profile's.
+- usage-footer: `claude plugin validate --strict` passes on Claude Code
+  2.1.331, which typechecks the hooks without allowJs and failed on TS7016
+  for every plain-JS import. `scripts/sync-footer-pure.sh` now writes the
+  `.d.ts` of `gauges.js` and each `pure/` copy with the pinned TypeScript,
+  and `--check` fails on a stale one. The pinned-tool install of
+  `knip.sh`, `typecheck-footer.sh` and the sync is one helper,
+  `scripts/lib/pinned-npm.sh`.
+- GNOME: locking the screen no longer kills a saved login. destroy() (every
+  lock) aborted the panel's HTTP session with a token refresh still on it; the
+  server had rotated the refresh token, the answer was dropped, and the profile
+  kept the spent one ("token refresh rejected (HTTP 400)"). The exchange now
+  runs on a session of its own that nothing aborts, and its tokens are stored.
+- `claudectl account exec NAME` no longer writes a copy it never rotated over
+  NAME's profile: when a panel refreshed NAME during the run, the dir's
+  spent refresh token went back into the store. The dir now records a hash of
+  the tokens it was seeded with (`.exec-seed`) and only a login the command
+  rotated is written back. A run also starts with at least an hour of token
+  left (refreshed first, under the lock), so a panel has no reason to refresh
+  NAME under a running command.
+
+### Security
+
+- `claudectl account login` clicks Authorize, and reads a code page's code,
+  only on claude.ai or claude.com over https. It found the page by our
+  authorize request's state alone, so any page carrying that state in its
+  URL under an `/oauth/authorize` path would have been clicked.
 
 ## [3.12.3] - 2026-11-19
 
 ### Fixed
 
+- `claudectl account chrome` refuses a downloaded or copied extension whose manifest version is not a
+  plain dotted number (it names the folder laid under the profile) and bounds what one zip entry may
+  inflate to (64 MiB), so a hostile archive can neither leave the profile nor exhaust memory.
 - The pause protocol no longer points a workflow's resume call at the script
   copy beside the checkpoint, which the Workflow tool always refuses (it sits
   outside the dirs the session can read). The checkpoint records the

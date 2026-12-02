@@ -4,6 +4,7 @@
 // throwaway, the Keychain is fake. No network, no real ~/.claude.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -106,6 +107,27 @@ test('exec: a stale token is refreshed before the command starts', async () => {
   assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-fresh');
 });
 
+test('exec: a token with under an hour left is refreshed first, so it outlives the run', async () => {
+  const t = setup({perso: creds('perso', {expiresAt: NOW + 30 * 60_000})});
+  await t.run();
+  assert.equal(t.calls.length, 1, 'one refresh POST, before the command');
+  assert.equal(t.seen().token, 'at-fresh');
+  assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-fresh');
+});
+
+test('exec: a copy the command never rotated is not written over a profile that moved on', async () => {
+  // A panel refreshed NAME's stored copy while the command ran: the dir still
+  // holds the tokens it was seeded with, whose refresh token is now spent.
+  const t = setup();
+  const x = openAccountExec(t.io);
+  await x.exec('PERSO', [process.execPath, t.childFile], {stdio: 'ignore', onSpawn: () => {
+    const p = t.s.readProfile('PERSO');
+    t.s.writeProfile({...p, credentials: creds('perso', {accessToken: 'at-moved', refreshToken: 'rt-moved'})});
+  }});
+  assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-moved');
+  assert.deepEqual(t.left(), []);
+});
+
 test('exec: the live login, an unknown name and a missing command are refused', async () => {
   const t = setup();
   const before = t.snapshot();
@@ -143,6 +165,45 @@ test('exec: a dir left by a dead run is synced back and removed; a live run\'s i
   assert.deepEqual(x.sweep(), [dead]);
   assert.deepEqual(t.left(), [alive]);
   assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-from-crash');
+});
+
+test('exec: the seed is a salted scrypt digest, never a bare hash of the tokens', async () => {
+  const t = setup();
+  let seed = '';
+  await openAccountExec(t.io).exec('PERSO', [process.execPath, t.childFile], {stdio: 'ignore', onSpawn: () => {
+    seed = fs.readFileSync(path.join(t.io.tmpdir, t.left()[0], '.exec-seed'), 'utf8').trim();
+  }});
+  assert.match(seed, /^scrypt:[0-9a-f]{32}:[0-9a-f]{64}$/);
+  const bare = crypto.createHash('sha256').update('at-perso\nrt-perso', 'utf8').digest('hex');
+  assert.ok(!seed.includes(bare), 'no unsalted digest of the tokens on disk');
+});
+
+test('exec: a dir seeded by an older version (bare digest) is written back only when its copy is newer', async () => {
+  const t = setup();
+  // What versions before the scrypt seed wrote: sha256 of the seeded tokens.
+  const legacy = (o) => crypto.createHash('sha256').update(`${o.accessToken}\n${o.refreshToken}`, 'utf8').digest('hex');
+  const leftover = (pid, oauth, seeded = oauth) => {
+    const dir = path.join(t.io.tmpdir, `${EXEC_PREFIX}${pid}-abc123`);
+    fs.mkdirSync(dir, {recursive: true});
+    fs.writeFileSync(path.join(dir, '.exec-profile'), 'PERSO\n');
+    fs.writeFileSync(path.join(dir, '.exec-seed'), `${legacy(seeded.claudeAiOauth)}\n`);
+    fs.writeFileSync(path.join(dir, '.credentials.json'), JSON.stringify(oauth));
+    fs.writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({oauthAccount: account('perso')}));
+  };
+  const x = openAccountExec({...t.io, pidAlive: () => false});
+  // The profile moved on past the dir's never-rotated copy: kept.
+  const p = t.s.readProfile('PERSO');
+  t.s.writeProfile({...p, credentials: creds('perso', {accessToken: 'at-moved', refreshToken: 'rt-moved',
+    expiresAt: NOW + 7_200_000})});
+  leftover(111, creds('perso', {refreshToken: 'rt-spent', expiresAt: NOW + 3_600_000}));
+  x.sweep();
+  assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-moved');
+  // The child rotated past the profile: written back.
+  leftover(112, creds('perso', {refreshToken: 'rt-child', expiresAt: NOW + 9_000_000}),
+    creds('perso', {accessToken: 'at-moved', refreshToken: 'rt-moved'}));
+  x.sweep();
+  assert.equal(t.s.readProfile('PERSO').credentials.claudeAiOauth.refreshToken, 'rt-child');
+  assert.deepEqual(t.left(), []);
 });
 
 test('exec on macOS: the dir gets its own Keychain item, written then deleted; the live one is never touched', async () => {

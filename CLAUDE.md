@@ -242,8 +242,14 @@ process: `wiki/CI.md`.
 `claude-code/accounts.js` is the single implementation behind the
 `claudectl account` CLI (`claude-code/account-cli.js`; `account exec`, a
 command run as a saved login in a throwaway `CLAUDE_CONFIG_DIR`, is
-`claude-code/account-exec.js`; `account chrome`, an isolated Chrome profile
-per account for Claude-in-Chrome, is `claude-code/account-chrome.js`), the MCP server's
+`claude-code/account-exec.js`; `account chrome [NAME]`, an isolated Chrome profile
+per account for Claude-in-Chrome (the current login by default), is
+`claude-code/account-chrome.js` (a missing extension installed by
+`claude-code/chrome-extension.js`, no click), and its `--check` probe (CONNECTED / NOT
+CONNECTED with reasons, which saved account the extension answers) is
+`claude-code/account-chrome-check.js`; `account
+login`, a fresh sign-in for a dead saved login in an empty throwaway config dir
+with its browser step in that Chrome, is `claude-code/account-login.js`), the MCP server's
 `list_accounts` / `save_account` / `switch_account` / `rename_account` tools (`mcp/tools.js`) and
 the status line's `account` segment - all static imports. Its pure half is
 `lib/pure/accounts.js`, the same module the GNOME extension imports;
@@ -426,8 +432,15 @@ and the Swift twin together, and keep the fixture matching.
   (which window and tab each session sits in, from a precedence-ordered
   `SOURCES` table; AppleScript only on an interactive `save`, never the
   autosave; Node-only), `tools.js` (tool lookup on PATH plus Homebrew/system
-  dirs, for a scheduler's minimal PATH). **One CLI, `claudectl`**:
-  `claudectl.js` only dispatches `account …`, `session …`, `codex …` and
+  dirs, for a scheduler's minimal PATH), `routines.js` / `routine-cli.js`
+  (`claudectl routine list | get | update`: a saved login's claude.ai cloud
+  routines over the CCR triggers API; `update` sends the live job_config
+  with only the prompt swapped, and `--execute` applies only once the
+  routine's name is typed at /dev/tty - no flag or io answer skips it,
+  refused under a Claude Code session (env or a claude ancestor); a guard
+  against an agent's accidental write, not a same-user boundary; Node-only). **One CLI, `claudectl`**:
+  `claudectl.js` only dispatches `account …`, `session …`, `codex …`,
+  `routine …` and
   `waiting …` to their `<group>-cli.js`; a new command group is a new
   `<group>-cli.js` exporting `main(argv, io)` + `HELP`, never a new binary.
 - **`mcp/`** - the MCP server: `server.js` is transport + `get_usage` only,

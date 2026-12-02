@@ -10,6 +10,7 @@ import {cleanPauseText} from '../claude-usage-panel@fschmutz.github.io/lib/pure/
 import {AUTO_SNAPSHOT_PREFIX} from '../claude-usage-panel@fschmutz.github.io/lib/pure/snapshots.js';
 import {AUTO_KEEP, describeLaunch, matchSession, openTabs, resumePrompt, stampLabel} from './tabs.js';
 import {nowOf, tabsDir} from './paths.js';
+import {openStore} from './accounts.js';
 import {openPause} from './pause.js';
 import {MAIL_COMMANDS, MAIL_DETAILS, MAIL_HELP, runMail} from './mail-cli.js';
 import {PAUSE_COMMANDS, PAUSE_DETAILS, PAUSE_HELP, runPause} from './pause-cli.js';
@@ -100,11 +101,15 @@ one, and keeps the newest ${AUTO_KEEP} autos: a count, not an age, so they cover
 or several. Labelled snapshots are never pruned. It exits 1 when a running
 claude cannot be identified, so the schedule goes red instead of skipping it.
 
-\`autosave pause\` stops the scheduled runs until the next boot: they write
-nothing and prune nothing, so the newest snapshot stays the one you want to
-reopen. --force (the panels' Save button) still saves. \`autosave resume\`
-starts them again, \`autosave status\` says which (exit 0 running, 3 paused).
-Both panels show the pause in the dropdown and on the top-bar gauge.`,
+Each run also writes the current login back into its saved account profile
+(\`claudectl account\`), so tokens Claude Code rotated are never lost.
+
+\`autosave pause\` stops the scheduled snapshots until the next boot: they
+write nothing and prune nothing, so the newest snapshot stays the one you want
+to reopen (the login write-back above still runs). --force (the panels' Save
+button) still saves. \`autosave resume\` starts them again, \`autosave
+status\` says which (exit 0 running, 3 paused). Both panels show the pause in
+the dropdown and on the top-bar gauge.`,
   close: `Saves the sessions it closes as a snapshot first (\`auto-closed-<time>\`),
 so \`claudectl session open\` with that label brings them back. Then, per
 session: SIGTERM to claude, up to 10 s to exit, then SIGHUP to the shells
@@ -398,6 +403,16 @@ export async function main(argv, io = {}) {
     }
     case 'autosave': {
       if (rest[0] !== undefined) return autosaveControl(tabs, rest[0], out);
+      // The scheduled run also writes the live login back into its saved
+      // profile (accounts.js syncBack: no network, never a refresh), so the
+      // tokens Claude Code rotated are kept even with no panel polling (a
+      // locked screen, no GNOME) when something replaces the login outside
+      // claudectl. Best effort: a store it cannot read never fails autosave.
+      try {
+        openStore(io).syncBack();
+      } catch {
+        // the snapshot below is this command's job
+      }
       const keep = opts.keep !== undefined ? wholeNumber(opts.keep, 1) : AUTO_KEEP;
       const r = tabs.autosave({keep, force: Boolean(opts.force)});
       out(`${r.saved ? `saved ${r.saved.label}` : 'no new snapshot'} (${r.reason})` +

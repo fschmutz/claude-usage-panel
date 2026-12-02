@@ -3,7 +3,9 @@
 // their usage), switch, forget, refresh. claudectl.js dispatches here.
 
 import {openAccountChrome} from './account-chrome.js';
+import {openChromeCheck} from './account-chrome-check.js';
 import {openAccountExec} from './account-exec.js';
+import {DEFAULT_WAIT_S, openAccountLogin} from './account-login.js';
 import {openStore} from './accounts.js';
 import {nowOf} from './paths.js';
 import {tokenState} from '../claude-usage-panel@fschmutz.github.io/lib/pure/accounts.js';
@@ -19,8 +21,11 @@ export const HELP = `claudectl account - named Claude Code accounts, switch with
   claudectl account remove NAME               forget a saved account
   claudectl account refresh [NAME]            refresh the stored token(s) now
   claudectl account exec NAME -- CMD [ARG...]  run CMD as NAME, the current login untouched
-  claudectl account chrome NAME [--url=U] [--dry-run]
+  claudectl account chrome [NAME] [--url=U] [--dry-run] [--check [--json]]
                                               an isolated Chrome signed in to claude.ai as NAME
+                                              (default: the current login); --check probes it
+  claudectl account login NAME|--expired [--wait=S] [--dry-run] [--json]
+                                              a fresh sign-in for a dead saved login, Authorize clicked for you
 
 Names: letters, digits, . _ - (e.g. PRO, PERSO), case-insensitive. Running
 Claude Code sessions keep their old login until restarted. Saved logins are
@@ -51,15 +56,52 @@ Claude login acts as NAME while the current login, running sessions and
 command rotates is written back to NAME. The dir carries no settings, hooks
 or MCP servers and is removed when CMD exits. Exits with CMD's code. The
 current login itself is refused (run the command directly).`,
-  chrome: `Opens Google Chrome with a profile of its own for NAME (kept, mode
-0700, in the state dir; the main Chrome profile is never read or written).
-Claude-in-Chrome pairs a browser with the sessions of the same claude.ai
-account, so a session on NAME (the current login, or \`account exec NAME\`)
-drives this window and no other. The first launch opens claude.ai/login and
-the extension's Web Store page: sign in as NAME and add the extension, once;
-both are kept. Later launches open --url (default claude.ai). The extension's
+  chrome: `Opens Google Chrome with a profile of its own for NAME, the current
+login when NAME is left out (kept, mode 0700, in the state dir; the main
+Chrome profile is never written). Claude-in-Chrome pairs a browser with the
+sessions of the same claude.ai account, so a session on NAME (the current
+login, or \`account exec NAME\`) drives this window and no other. Each launch
+prints the profile's state (claude.ai signed in or not, extension installed
+or missing) and opens claude.ai/login only when it is signed out. A missing
+extension is installed before Chrome starts: copied from a profile of the
+main Chrome that has it, else downloaded from the Web Store's update service,
+and registered with the permissions its manifest declares (Linux; not while
+that profile's Chrome runs). Only when that cannot happen does the Web Store
+page open. The extension keeps its own claude.ai sign-in, and Claude Code
+pairs only with a signed-in one: until it is, its page opens too (click Sign
+in, then Authorize). Then --url (default claude.ai). The extension's
 native-messaging manifest is laid in the profile on every launch, naming the
-live login's host, which Claude Code writes on its first /chrome.`,
+live login's host, which Claude Code writes on its first /chrome. --only opens
+--url alone, whatever is missing, and --devtools starts Chrome with a DevTools
+port on loopback (both what \`account login\` uses).
+--check opens nothing: it probes Claude-in-Chrome as NAME (\`claude -p
+--chrome\`, tabs_context_mcp, through \`account exec\` for a saved login that
+is not the current one) and prints CONNECTED, NOT CONNECTED with the reasons
+read from the files (native host, manifests, extension, sign-in, Chrome
+running), or INCONCLUSIVE; then probes every other saved account, one after
+the other, to tell which one the extension answers. Each probe is a short
+\`claude -p\` run on that account (up to 2 min). --json prints the result.
+Exit 0 only when CONNECTED.`,
+  login: `A fresh sign-in for saved account NAME (or, with --expired, for every
+saved login whose token is gone or refused, the current one aside), the
+current login untouched. \`claude auth login\` runs in a throwaway config dir
+and opens its page in NAME's own Chrome (\`account chrome --devtools\`,
+signed in to claude.ai as NAME), which it drives through a loopback DevTools
+port: focuses the window (Authorize stays disabled until it has focus),
+clicks Authorize, follows the redirect to the CLI's localhost callback (or
+hands it the code a code page shows, never printed), then closes that
+Chrome. A failure names its step (page not loaded, signed out, button
+missing, Authorize stayed disabled, click with no redirect, callback
+refused). Two steps stay a human's, said when they happen, the wait going
+on: the click when NAME's Chrome was already open without DevTools, and the
+hCaptcha challenge claude.ai may answer the click with (it does on a click
+made through DevTools). The login is saved into NAME. A login that comes
+back as another account is not saved.
+--wait=S gives up after S seconds (default ${DEFAULT_WAIT_S}). --dry-run says what would run.
+The current login itself is refused (run \`claude auth login\` directly).
+Ctrl-C stops the batch. --json prints one row per account: {name, ok, email,
+tokenState} or {name, ok: false, error}, and {name, email, dryRun} with
+--dry-run. Exit 0 when every sign-in landed (or none was needed), else 1.`,
   refresh: `Refreshes the stored token of NAME, or of every saved login. The login
 Claude Code uses now is never refreshed here: Claude Code holds the same
 single-use refresh token.`,
@@ -90,18 +132,8 @@ export async function main(argv, io = {}) {
   }
   const store = openStore(io);
   const out = io.stdout ?? ((s) => process.stdout.write(s));
-  if (argv[0] === 'chrome') {
-    const name = argv[1];
-    if (!name || name.startsWith('--')) throw new Error('usage: claudectl account chrome NAME [--url=U] [--dry-run]');
-    const url = argv.find((a) => a.startsWith('--url='))?.slice('--url='.length);
-    const chrome = openAccountChrome(io);
-    const p = argv.includes('--dry-run') ? chrome.plan(name, {url}) : chrome.launch(name, {url});
-    out(`${argv.includes('--dry-run') ? 'would open' : 'opened'} Chrome for ${p.name}: ${p.dir}\n`);
-    if (p.firstRun) {
-      out(`first launch: sign in to claude.ai as ${p.name}, then add the Claude extension (both tabs are open); kept for next time\n`);
-    }
-    return 0;
-  }
+  if (argv[0] === 'chrome') return chromeCmd(argv.slice(1), io, out);
+  if (argv[0] === 'login') return login(argv.slice(1), io, out);
   const args = argv.filter((a) => !a.startsWith('--'));
   const flags = new Set(argv.filter((a) => a.startsWith('--')));
   const json = flags.has('--json');
@@ -204,4 +236,103 @@ export async function main(argv, io = {}) {
     default:
       throw new Error(`unknown command ${cmd}\n${helpText(store)}`);
   }
+}
+
+/** `account login NAME | --expired [--wait=S] [--dry-run] [--json]`. */
+const signedInText = (v) => (v === true ? 'signed in' : v === false ? 'NOT signed in' : 'unknown');
+
+/** `account chrome [NAME] [--url=U] [--only] [--devtools] [--dry-run] [--check [--json]]`. */
+async function chromeCmd(argv, io, out) {
+  const name = argv[0] && !argv[0].startsWith('--') ? argv[0] : undefined;
+  const url = argv.find((a) => a.startsWith('--url='))?.slice('--url='.length);
+  if (argv.includes('--check')) {
+    const err = io.stderr ?? ((s) => process.stderr.write(s));
+    const r = await openChromeCheck(io).check(name, {onProbe: (n) => err(`probing Claude-in-Chrome as ${n}...\n`)});
+    if (argv.includes('--json')) {
+      out(`${JSON.stringify(r, null, 2)}\n`);
+      return r.connected ? 0 : 1;
+    }
+    out(`${r.name}: ${r.verdict.toUpperCase().replace('-', ' ')} - ${r.detail}\n`);
+    for (const why of r.reasons) out(`  - ${why}\n`);
+    out(`${r.name}'s own Chrome: claude.ai ${signedInText(r.own.signedIn)}, extension ` +
+      `${r.own.extension ? `installed (${signedInText(r.own.extensionSignedIn)})` : 'missing'}, ` +
+      `${r.own.running ? 'running' : 'not running'}\n`);
+    if (r.main) {
+      out(`main Chrome: extension in ${r.main.profiles.length ? r.main.profiles.join(', ') : 'no profile'}, ` +
+        `${r.main.running ? 'running' : 'not running'}, native host ${r.main.host ?? 'not laid'}\n`);
+    }
+    const answered = r.probes.filter((p) => p.verdict === 'connected');
+    out(answered.length
+      ? `answered: ${answered.map((p) => `${p.name} (${p.where})`).join(', ')}\n`
+      : `answered: no saved account (${r.probes.map((p) => `${p.name} ${p.verdict}`).join(', ')})\n`);
+    return r.connected ? 0 : 1;
+  }
+  const chrome = openAccountChrome(io);
+  const opts = {url, only: argv.includes('--only'), devtools: argv.includes('--devtools')};
+  const dry = argv.includes('--dry-run');
+  const p = dry ? chrome.plan(name, opts) : await chrome.launch(name, opts);
+  out(`${dry ? 'would open' : 'opened'} Chrome for ${p.name}: ${p.dir}\n`);
+  out(`  claude.ai: ${signedInText(p.signedIn)}${p.signedIn === false && !opts.only
+    ? ` - sign in as ${p.name} in the claude.ai/login tab (the emailed link); kept for next time` : ''}\n`);
+  let ext;
+  if (p.installed) ext = `installed now, ${p.installed.version} from ${p.installed.from}`;
+  else if (p.extension) ext = 'installed';
+  else if (p.installError) ext = `MISSING - the install failed (${p.installError}); click "Add to Chrome" in the Web Store tab`;
+  else if (dry && p.install.from) ext = `MISSING - would install it from ${p.install.from}`;
+  else ext = `MISSING - ${p.install.why ?? 'not installable here'}; click "Add to Chrome" in the Web Store tab`;
+  out(`  extension: ${ext}\n`);
+  if (p.extension && p.extensionSignedIn !== true && !opts.only) {
+    out(`  extension sign-in: ${signedInText(p.extensionSignedIn)} - in its tab click Sign in, then Authorize (as ${p.name}); ` +
+      'Claude Code pairs only with a signed-in extension\n');
+  }
+  out(`  tabs: ${p.argv.slice(p.argv.indexOf('--new-window') + 1).join(' ')}\n`);
+  return 0;
+}
+
+async function login(argv, io, out) {
+  const names = argv.filter((a) => !a.startsWith('--'));
+  const all = argv.includes('--expired');
+  const dry = argv.includes('--dry-run');
+  const json = argv.includes('--json');
+  const waitArg = argv.find((a) => a.startsWith('--wait='));
+  const waitS = waitArg ? Number(waitArg.slice('--wait='.length)) : DEFAULT_WAIT_S;
+  if (all === (names.length === 1) || names.length > 1 || !(Number.isInteger(waitS) && waitS > 0)) {
+    throw new Error('usage: claudectl account login NAME|--expired [--wait=S] [--dry-run] [--json]');
+  }
+  const l = openAccountLogin(io);
+  const targets = all ? await l.expired() : names;
+  if (!targets.length) {
+    out(json ? '[]\n' : 'no saved login needs a new sign-in\n');
+    return 0;
+  }
+  const rows = [];
+  let failed = 0;
+  // One login that fails (or times out) must not keep the others from theirs.
+  for (const name of targets) {
+    try {
+      if (dry) {
+        const p = l.plan(name);
+        rows.push({name: p.name, email: p.email, dryRun: true});
+        if (!json) {
+          out(`${p.name}: would run claude auth login${p.email ? ` --email ${p.email}` : ''} in a throwaway ` +
+            `config dir, its page in ${p.name}'s Chrome; the current login untouched\n`);
+        }
+        continue;
+      }
+      const r = await l.login(name, {waitS, onWaiting: (p) => {
+        if (!json) out(`${p.name}: ${p.name}'s Chrome opens on the sign-in page, Authorize is clicked there (waiting ${waitS}s)\n`);
+      }, onManual: (p, why) => {
+        if (!json) out(`${p.name}: ${why}\n`);
+      }});
+      rows.push({...r, ok: true});
+      if (!json) out(`${r.name}: signed in again (${r.email ?? 'unknown email'}), token ${r.tokenState}\n`);
+    } catch (e) {
+      failed++;
+      rows.push({name, ok: false, error: e.message});
+      if (!json) out(`${e.message.startsWith(`${name}: `) ? e.message : `${name}: ${e.message}`}\n`);
+      if (e.interrupted) break;
+    }
+  }
+  if (json) out(`${JSON.stringify(rows, null, 2)}\n`);
+  return failed ? 1 : 0;
 }

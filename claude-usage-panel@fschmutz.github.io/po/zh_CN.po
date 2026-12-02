@@ -30,136 +30,141 @@ msgstr "已更新 %s"
 msgid "Claude ?"
 msgstr "Claude ?"
 
-#: lib/accountsSection.js:81
+#: lib/accountsSection.js:82
 #, javascript-format
 msgid "Incomplete switch to %s - the login may be half-installed."
 msgstr "切换到 %s 未完成 - 登录可能只安装了一半。"
 
-#: lib/accountsSection.js:83
+#: lib/accountsSection.js:84
 #, javascript-format
 msgid "%s's credentials and account block disagree."
 msgstr "%s 的凭据与账号信息不一致。"
 
-#: lib/accountsSection.js:85
+#: lib/accountsSection.js:86
 #, javascript-format
 msgid "Signed in as %s, but this login is not saved."
 msgstr "已以 %s 登录，但该登录尚未保存。"
 
-#: lib/accountsSection.js:87
+#: lib/accountsSection.js:88
 #, javascript-format
 msgid "%s: login expired - a new sign-in is the only fix."
 msgstr "%s：登录已过期 - 只能重新登录。"
 
-#: lib/accountsSection.js:89
+#: lib/accountsSection.js:90
 #, javascript-format
 msgid "%s: the stored login was refused - sign in again."
 msgstr "%s：已保存的登录被拒绝 - 请重新登录。"
 
-#: lib/accountsSection.js:91
+#: lib/accountsSection.js:92
 #, javascript-format
 msgid "%s: no usage reading right now."
 msgstr "%s：当前没有用量读数。"
 
-#: lib/accountsSection.js:99
+#: lib/accountsSection.js:100
 msgid "Finish switch"
 msgstr "完成切换"
 
-#: lib/accountsSection.js:101
+#: lib/accountsSection.js:102
 msgid "Repair"
 msgstr "修复"
 
-#: lib/accountsSection.js:103
+#: lib/accountsSection.js:104
 #, javascript-format
 msgid "Save as %s"
 msgstr "保存为 %s"
 
-#: lib/accountsSection.js:105
+#: lib/accountsSection.js:106
 msgid "Copy sign-in command"
 msgstr "复制登录命令"
 
-#: lib/accountsSection.js:107
+#: lib/accountsSection.js:108
 msgid "Retry"
 msgstr "重试"
 
-#: lib/accountsSection.js:130 prefs.js:39 prefs/accounts.js:22
+#: lib/accountsSection.js:131 prefs/accounts.js:22 prefs.js:39
 msgid "Accounts"
 msgstr "账户"
 
-#: lib/accountsSection.js:134
+#: lib/accountsSection.js:135
 msgid "Next"
 msgstr "下一个"
 
-#: lib/accountsSection.js:213
+#: lib/accountsSection.js:214
 #, javascript-format
 msgid "Next walks %s and wraps. Up next: %s."
 msgstr "“下一个”按 %s 的顺序轮换并回到开头。下一个：%s。"
 
-#: lib/accountsSection.js:240
+#: lib/accountsSection.js:241
 msgid "(login expired)"
 msgstr "(登录已过期)"
 
-#: lib/accountsSection.js:242
+#: lib/accountsSection.js:243
 msgid "(refresh failed)"
 msgstr "（刷新失败）"
 
-#: lib/accountsSection.js:244
+#: lib/accountsSection.js:245
 msgid "(no reading)"
 msgstr "（无读数）"
 
-#: lib/accountsSection.js:325
+#: lib/accountsSection.js:326
 #, javascript-format
 msgid "Auto-switch at %d%% · on"
 msgstr "达到 %d%% 时自动切换 · 开"
 
-#: lib/accountsSection.js:326
+#: lib/accountsSection.js:327
 #, javascript-format
 msgid "Auto-switch at %d%% · off"
 msgstr "达到 %d%% 时自动切换 · 关"
 
-#: lib/accountsSection.js:495
+#: lib/accountsSection.js:496
 #, javascript-format
 msgid "saved as %s"
 msgstr "已保存为 %s"
 
-#: lib/accountsSection.js:505
+#: lib/accountsSection.js:509
+#, javascript-format
+msgid "copied `%s` - run it in a terminal, then click Authorize"
+msgstr "已复制 `%s` - 在终端中运行，然后点击 Authorize"
+
+#: lib/accountsSection.js:510
 #, javascript-format
 msgid "copied `%s` - run it, then save the login again"
 msgstr "已复制 `%s` - 运行它，然后重新保存登录"
 
 #
-#: lib/accountsSection.js:510
+#: lib/accountsSection.js:515
 msgid "re-reading…"
 msgstr "正在重新读取…"
 
-#: lib/accountsSection.js:529
+#: lib/accountsSection.js:534
 #, javascript-format
 msgid "%s was already the login"
 msgstr "%s 已经是当前登录"
 
-#: lib/accountsSection.js:533
+#: lib/accountsSection.js:538
 #, javascript-format
 msgid "Switched %s → %s: %s was at %d%%"
 msgstr "已从 %s → %s 切换:%s 已达 %d%%"
 
-#: lib/accountsSection.js:535
+#: lib/accountsSection.js:540
 #, javascript-format
 msgid "Switched %s → %s"
 msgstr "已从 %s → %s 切换"
 
-#: lib/accountsSection.js:538
+#: lib/accountsSection.js:543
 #, javascript-format
 msgid " - %d running session keeps the old login until restarted"
 msgid_plural " - %d running sessions keep the old login until restarted"
 msgstr[0] " - %d 个运行中的会话在重启前仍使用旧登录"
 
-#: lib/accountsSection.js:542 lib/claudectl.js:27 lib/claudectl.js:33
+#: lib/accountsSection.js:547 lib/claudectl.js:27 lib/claudectl.js:33
 #: lib/headerBar.js:43 lib/samples.js:67 lib/samples.js:71
 #: lib/sessionsSection.js:171 lib/sessionsSection.js:184
 #: lib/waitingSection.js:123 lib/waitingSection.js:131
 msgid "Claude usage"
 msgstr "Claude 用量"
 
-#: lib/accountsSection.js:546
+#: lib/accountsSection.js:551
 #, javascript-format
 msgid "now on %s"
 msgstr "已切换到 %s"
@@ -690,14 +695,6 @@ msgstr "正在等你"
 msgid "Install claudectl (./install.sh cli) to jump to a waiting session."
 msgstr "安装 claudectl（./install.sh cli）以跳转到等待中的会话。"
 
-#: prefs.js:35
-msgid "General"
-msgstr "常规"
-
-#: prefs.js:46
-msgid "Integrations"
-msgstr "集成"
-
 #: prefs/accounts.js:23
 msgid ""
 "Save the login Claude Code holds now under a name (PRO, PERSO) and switch "
@@ -1080,6 +1077,14 @@ msgid ""
 msgstr ""
 "OpenAI 未公开套餐用量端点，因此这里显示的百分比是 codex CLI 在 API 上次返回时"
 "记录下来的，并带有记录时间。请用 `claudectl codex` 管理登录。"
+
+#: prefs.js:35
+msgid "General"
+msgstr "常规"
+
+#: prefs.js:46
+msgid "Integrations"
+msgstr "集成"
 
 #: prefs/pings.js:21
 msgid "Session pings"

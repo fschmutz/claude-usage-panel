@@ -46,7 +46,7 @@ repos:
 
   # JavaScript (GNOME Shell / GJS)
   - repo: https://github.com/pre-commit/mirrors-eslint
-    rev: 28bccd32cd8c825b0d0913b486f8ef0f56bfb08a  # frozen: v10.14.0
+    rev: 73e3fe97594aeeb7151061de3b7792b5fc451e55  # frozen: v10.15.0
     hooks:
       - id: eslint
         files: \.m?js$
@@ -68,7 +68,7 @@ repos:
 
   # Markdown
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: cbcdc463be5464e25e3e955a511599a67b9b987f  # frozen: v0.50.0
+    rev: bf6d1792b8bc7f6cc93f10cc27735a4cb0c38e47  # frozen: v0.50.1
     hooks:
       - id: markdownlint
 
@@ -83,7 +83,7 @@ repos:
   # checks that it is safe: unpinned actions, over-broad permissions, credential
   # persistence, template injection. Offline mode so it needs no token in CI.
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: 06a39750ec31860bb44f2acf67182c40016cd1e7  # frozen: v1.32.0
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
     hooks:
       - id: zizmor
         args: [--no-progress, --no-online-audits]

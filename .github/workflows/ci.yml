@@ -275,9 +275,9 @@ jobs:
               exit 1
             fi
           done
-      # The footer's lib/pure copies are generated: any drift from the one
+      # The footer's lib/pure copies and .d.ts are generated: any drift from the one
       # source of truth fails here, as it does in pre-commit.
-      - name: footer lib/pure copies match their source
+      - name: footer lib/pure copies and declarations match their source
         run: scripts/sync-footer-pure.sh --check
       - name: claude plugin test footer
         env:

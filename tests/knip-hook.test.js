@@ -15,9 +15,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function fresh(t) {
     const home = stubbedHome(t, {prefix: 'cup-knip-'});
     const repo = path.join(home, 'repo');
-    fs.mkdirSync(path.join(repo, 'scripts'), {recursive: true});
+    fs.mkdirSync(path.join(repo, 'scripts', 'lib'), {recursive: true});
     fs.mkdirSync(path.join(repo, 'tools', 'knip'), {recursive: true});
     fs.copyFileSync(path.join(ROOT, 'scripts', 'knip.sh'), path.join(repo, 'scripts', 'knip.sh'));
+    fs.copyFileSync(path.join(ROOT, 'scripts', 'lib', 'pinned-npm.sh'),
+        path.join(repo, 'scripts', 'lib', 'pinned-npm.sh'));
     fs.copyFileSync(path.join(ROOT, 'tools', 'knip', 'package.json'),
         path.join(repo, 'tools', 'knip', 'package.json'));
     fs.writeFileSync(path.join(home, 'bin', 'npm'), '#!/bin/sh\necho "npm $*" >>"$HOME/npm.log"\nexit 1\n');
