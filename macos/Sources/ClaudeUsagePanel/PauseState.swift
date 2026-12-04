@@ -25,9 +25,6 @@ final class PauseState: ObservableObject {
     @Published private(set) var readError: String?
     private var followTask: Task<Void, Never>?
 
-    /// How long the popup follows a request it sent: the CLI's own default wait.
-    private static let followSeconds = 180
-
     init() {
         enabled = UserDefaults.standard.bool(forKey: "pauseEnabled")
     }
@@ -112,7 +109,9 @@ final class PauseState: ObservableObject {
     private func follow() {
         followTask?.cancel()
         followTask = Task { [weak self] in
-            for _ in 0..<(Self.followSeconds / 2) {
+            // the CLI's own default wait: longer per level of child sessions
+            let seconds = Pause.waitSeconds(self?.status?.request)
+            for _ in 0..<(seconds / 2) {
                 guard let self, !Task.isCancelled else { return }
                 await self.refresh()
                 if self.status?.summary.done ?? true { return }

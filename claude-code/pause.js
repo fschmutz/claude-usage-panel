@@ -34,6 +34,7 @@ import {pauseDeliveryText} from '../claude-usage-panel@fschmutz.github.io/lib/pu
 import {leftoversNote} from '../claude-usage-panel@fschmutz.github.io/lib/pure/leftovers.js';
 import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pings.js';
 import {shellQuote} from '../claude-usage-panel@fschmutz.github.io/lib/pure/sessions.js';
+import {readChildrenConfig} from './children.js';
 import {olderThan, releaseLock, tryLock} from './excl-lock.js';
 import {nowOf, pauseDir, projectsDir, transcriptPath} from './paths.js';
 import {openLeftovers} from './leftovers.js';
@@ -121,14 +122,15 @@ export function openPause(io = {}) {
   }
 
   /** Write the one current request (a newer one supersedes it). `rows`:
-   *  live-session rows {session_id, name, cwd, pid}, or 'all'. Each target
+   *  live-session rows {session_id, name, cwd, pid, parent?, depth?} (the
+   *  cascade: pure/pause-tree.js pauseCascade), or 'all'. Each target
    *  is recorded with its pid and start time: only that process takes it. */
   function sendRequest({kind, rows, from = 'cli', origin = null}) {
     const at = now();
     const targets = rows === 'all' ? 'all' : rows.map((r) => r.session_id);
     const sessions = rows === 'all' ? [] : rows.map((r) => ({
       sessionId: r.session_id, name: r.name, cwd: r.cwd, pid: r.pid ?? null,
-      procStart: r.pid ? registry.procStart(r.pid) : null,
+      procStart: r.pid ? registry.procStart(r.pid) : null, parent: r.parent ?? null, depth: r.depth ?? 0,
     }));
     const request = parsePauseRequest({version: PAUSE_VERSION, id: newRequestId(at), kind, at, targets, from, sessions, origin});
     if (!request) throw new Error('nothing to send: no valid session id among the targets');
@@ -282,6 +284,14 @@ export function openPause(io = {}) {
     }
   }
 
+  /** The sessions `request` pauses that `sid` opened, and the configured
+   *  command that closes them (children.js); null when either is missing. */
+  function childrenOf(sid, request) {
+    const names = request.sessions.filter((s) => s.parent === sid).map((s) => s.name || s.sessionId.slice(0, 8));
+    const command = names.length ? readChildrenConfig(io).closeCommand : null;
+    return command ? {names, command} : null;
+  }
+
   /** What `sid` receives for `request`, delivered by `via`. A pause names
    *  the jobs claudectl already sees running for it. */
   function deliveryText(sid, request, via) {
@@ -289,6 +299,7 @@ export function openPause(io = {}) {
     // a failed scan names nothing here; step 4b runs it again and fails closed
     const found = request.kind === 'pause' ? leftovers().found.find((s) => s.sessionId === sid)?.jobs ?? [] : [];
     return pauseDeliveryText({
+      children: request.kind === 'pause' ? childrenOf(sid, request) : null,
       request, via, sentAt: formatClock(request.at), checkpoint,
       checkpointExists: fs.existsSync(checkpoint), leftovers: leftoversCommand(sid), leftoversNote: leftoversNote(found),
       report: reportCommand(sid, request.id), verdictFile: file(sid, 'verdict'), reasonFile: file(sid, 'reason'),

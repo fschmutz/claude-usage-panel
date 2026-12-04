@@ -42,6 +42,8 @@ struct PauseSectionView: View {
                             .disabled(!pause.canAct)
                     }
                 }
+                // a child session sits under the main that opened it
+                .padding(.leading, CGFloat(14 * row.depth))
                 .help("\(row.label) · \(row.cwd)")
             }
             if let err = pause.actionError ?? pause.readError {

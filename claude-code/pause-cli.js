@@ -9,7 +9,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 
 import {leftoverLines, leftoverRoots} from '../claude-usage-panel@fschmutz.github.io/lib/pure/leftovers.js';
-import {cleanPauseText, pauseExitCode, PAUSE_REASON_MAX} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pause.js';
+import {cleanPauseText, isPauseSessionId, pauseExitCode, pauseSummary, PAUSE_REASON_MAX} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pause.js';
+import {pauseCascade, pauseChildRows, pauseWaitSeconds} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pause-tree.js';
+import {readOpeners} from './children.js';
 import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pings.js';
 import {openPause} from './pause.js';
 import {nowOf} from './paths.js';
@@ -28,6 +30,9 @@ export const PAUSE_HELP = `
                                              running: send the resume protocol;
                                              closed with a checkpoint: reopen it
   claudectl session pause-status [--json]    the last request, one row per session
+  claudectl session pause-status --children-of ID [--wait[=S]] [--json]
+                                             the sessions ID opened that the request
+                                             pauses; exit 0 all SAFE, 3 not
   claudectl session leftovers [NAME...|--session ID] [--json]
                                              jobs each session (open or closed) left
                                              running; exit 0 none, 3 some or unread
@@ -45,6 +50,10 @@ export const PAUSE_DETAILS = {
   pause: `${NEEDS_HOOKS} NAME is a session name, pid or session-id prefix; --all
 skips the session you run it from (--include-self keeps it). Run from inside
 a Claude Code session, the request says so, and each session asks you first.
+Sessions another session opened (the opener links of
+~/.config/claude-usage-panel/children.json) are paused with it, nested under
+it; the opener closes them once they answer, and the wait grows by its
+default per level of children.
 Each row follows the request: delivered, then SAFE or NOT SAFE with the
 session's reason. --wait takes its value only as --wait=S.`,
   resume: `${NEEDS_HOOKS} Every session paused and not resumed since, whichever
@@ -52,7 +61,10 @@ request paused it: a running one gets the resume protocol, a closed one with
 a pending checkpoint is reopened in your terminal with it (--terminal=BIN
 picks the terminal, --dry-run prints and runs nothing).`,
   'pause-status': `The last pause or resume request, from disk: one row per session with
-where its delivery and verdict stand.`,
+where its delivery and verdict stand. --children-of ID keeps the sessions ID
+opened (what a paused main runs, through its closeChildrenCommand, before it
+closes them): --wait follows them until each answered (default: 180 s per
+level below ID).`,
   leftovers: `Every process still carrying a session's CLAUDE_CODE_SESSION_ID that is not
 the harness's own: Bash tool commands and what they started, and anything
 orphaned. The hooks and MCP servers of an OPEN session are its harness; a
@@ -68,7 +80,7 @@ shell quoting.`,
 
 const DEFAULT_WAIT_S = 180;
 // `--wait` takes its value only as --wait=S: `pause --wait API` names API.
-const VALUE_FLAGS = new Set(['request', 'verdict', 'checkpoint', 'reason', 'reason-file', 'session', 'from', 'terminal']);
+const VALUE_FLAGS = new Set(['request', 'verdict', 'checkpoint', 'reason', 'reason-file', 'session', 'from', 'terminal', 'children-of']);
 /** Jobs per session cut after this many lines in the text output. */
 const LEFTOVER_LINES_MAX = 12;
 /** `--from`, internal to the panels (they pass gnome / macos); not in HELP. */
@@ -94,13 +106,15 @@ function parseArgs(argv) {
   return {args, opts};
 }
 
-function waitSeconds(opts) {
+/** --wait=S, else the default: the scaled wait of `request` when known
+ *  (pure pauseWaitSeconds: more per level of children), else 180 s. */
+function waitSeconds(opts, request = null, under = null) {
   if (opts['no-wait']) return 0;
   if (typeof opts.wait === 'string') {
     if (!/^\d+$/.test(opts.wait)) throw new Error('--wait takes whole seconds');
     return Number(opts.wait);
   }
-  return DEFAULT_WAIT_S;
+  return request ? pauseWaitSeconds(request, {under}) : DEFAULT_WAIT_S;
 }
 
 /** Live rows named by NAME... (name, pid or session-id prefix), or --all. */
@@ -181,7 +195,7 @@ async function follow(pause, request, seconds, io, {json, out}) {
 async function sendAndFollow(pause, kind, rows, opts, io, out, who, {printJson = true} = {}) {
   const request = pause.sendRequest({kind, rows, ...who});
   const json = Boolean(opts.json);
-  const seconds = waitSeconds(opts);
+  const seconds = waitSeconds(opts, request);
   if (!json) out(`${kind} ${request.id} sent to ${rows.map((r) => r.name).join(', ')}\n`);
   const st = seconds ? await follow(pause, request, seconds, io, {json, out}) : pause.status(request);
   if (json) {
@@ -270,7 +284,8 @@ async function pauseCmd(pause, args, opts, io, out) {
   const live = pause.registry.liveSessions();
   const self = opts['include-self'] ? null : pause.registry.selfPid(live);
   const who = sender(pause, opts, io, live);
-  const rows = pick(live, args, {all: Boolean(opts.all), self});
+  const others = live.filter((r) => r.pid !== self);
+  const rows = pauseCascade(pick(live, args, {all: Boolean(opts.all), self}), others, readOpeners(io));
   if (!rows.length) throw new Error('no running Claude Code session to pause');
   const wait = waitSeconds(opts);
   const st = await sendAndFollow(pause, 'pause', rows, opts, io, out, who, {printJson: !wait});
@@ -413,6 +428,50 @@ function reportCmd(pause, opts, io, out) {
   return 0;
 }
 
+/**
+ * `pause-status --children-of ID`: the rows of the current request whose
+ * parent is ID, followed until each is terminal (or --wait runs out). JSON:
+ * {request: {id, kind, at} | null, parent, rows: [{sessionId, pid, name, cwd,
+ * depth, state, verdict, reason, checkpoint}], summary}. Exit 0 when every
+ * row is SAFE (none = 0), else 3. Reads only: it never sends a request, so
+ * the main it runs in cannot supersede the pause it is answering.
+ */
+async function childrenCmd(pause, opts, io, out) {
+  const parent = opts['children-of'];
+  if (!isPauseSessionId(parent)) throw new Error('--children-of takes a session id');
+  const request = pause.readRequest();
+  const pick = (st) => pauseChildRows(st.rows, parent);
+  let st = request ? pause.status(request) : null;
+  if (request && request.kind === 'pause' && pick(st).length) {
+    // follows only on --wait (bare: the scaled wait for the levels below)
+    const seconds = opts.wait === undefined ? 0 : waitSeconds(opts, request, parent);
+    const sleep = io.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    const deadline = nowOf(io) + seconds * 1000;
+    while (!pick(st).every((r) => r.terminal) && nowOf(io) < deadline && pause.readRequest()?.id === request.id) {
+      await sleep(1000);
+      st = pause.status(request);
+    }
+  }
+  const rows = request?.kind === 'pause' && st ? pick(st) : [];
+  const summary = pauseSummary(rows, 'pause');
+  const ok = rows.every((r) => r.state === 'safe');
+  if (opts.json) {
+    out(`${JSON.stringify({
+      request: request ? {id: request.id, kind: request.kind, at: request.at} : null, parent,
+      rows: rows.map((r) => ({
+        sessionId: r.sessionId, pid: r.pid, name: r.name, cwd: r.cwd, depth: r.depth,
+        state: r.state, verdict: r.verdict, reason: r.reason, checkpoint: r.checkpoint,
+      })),
+      summary: {total: summary.total, safe: summary.safe, notSafe: summary.notSafe, done: summary.done, ok, label: summary.label},
+    }, null, 2)}\n`);
+  } else if (!rows.length) {
+    out(`no session opened by ${parent.slice(0, 8)} in the current pause\n`);
+  } else {
+    for (const r of rows) out(`  ${r.name}  ${r.sessionId.slice(0, 8)}  ${r.label}\n`);
+  }
+  return ok ? 0 : 3;
+}
+
 /** Run one of PAUSE_COMMANDS; `argv` is everything after it. */
 export async function runPause(cmd, argv, io = {}) {
   const out = io.stdout ?? ((s) => process.stdout.write(s));
@@ -428,6 +487,7 @@ export async function runPause(cmd, argv, io = {}) {
     case 'leftovers':
       return leftoversCmd(pause, args, opts, out);
     default: {
+      if (opts['children-of'] !== undefined) return childrenCmd(pause, opts, io, out);
       const st = pause.status();
       if (opts.json) out(`${JSON.stringify(st, null, 2)}\n`);
       else printTable(out, st);

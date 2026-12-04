@@ -17,14 +17,16 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {readPauseStatus} from './pause.js';
 import {runClaudectl} from './claudectl.js';
-import {formatClock} from './pure.js';
+import {formatClock, pauseWaitSeconds} from './pure.js';
 import {vbox, clipLabel} from './widgets.js';
 
-// While a request is younger than this and not every row is final, re-read
-// the store every FOLLOW_SECONDS so a verdict shows up as it lands. Matches
-// the CLI's default `--wait` (180 s); after that the normal poll catches up.
-const FOLLOW_MS = 180_000;
+// While a request is younger than the CLI's default `--wait` for it (pure
+// pauseWaitSeconds: 180 s, plus 180 s per level of child sessions) and not
+// every row is final, re-read the store every FOLLOW_SECONDS so a verdict
+// shows up as it lands; after that the normal poll catches up.
 const FOLLOW_SECONDS = 3;
+/** Indent of a child session's row per level below its main (px). */
+const CHILD_INDENT_PX = 14;
 
 /** The claudectl argv for a panel action. A single session is named by pid:
  *  two clones of one repo share a name. `--no-wait`: the panel follows the
@@ -142,7 +144,7 @@ export class PauseController {
             logError(e, 'claude-usage-panel: pause scan failed');
         }
         const {request, summary} = status;
-        if (!this._isDestroyed() && request && !summary.done && Date.now() - request.at < FOLLOW_MS)
+        if (!this._isDestroyed() && request && !summary.done && Date.now() - request.at < pauseWaitSeconds(request) * 1000)
             this._scheduleFollow();
         return status;
     }
@@ -171,6 +173,9 @@ export class PauseController {
         this._setBusy(this._busy);
         for (const row of rows) {
             const line = new St.BoxLayout({style_class: 'cu-session-row', x_expand: true});
+            // a child session sits under the main that opened it (and closes it)
+            if (row.depth > 0)
+                line.style = `padding-left: ${CHILD_INDENT_PX * row.depth}px;`;
             line.add_child(clipLabel(new St.Label({
                 text: row.name,
                 style_class: 'cu-session-label',

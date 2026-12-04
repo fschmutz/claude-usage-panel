@@ -42,6 +42,7 @@ TTL rule, in the terminal and in both panels.
 | `pause [NAME...\|--all] [--include-self] [--wait[=S]\|--no-wait] [--json]` | Send the pause protocol and follow each row until every one is terminal or the wait ends (180 s by default) |
 | `resume [NAME...\|--all] [--wait[=S]\|--no-wait] [--terminal=BIN] [--dry-run]` | Every session paused and not resumed since: running ones get the resume protocol; closed ones with a pending checkpoint are reopened in your terminal with it |
 | `pause-status [--json]` | The last pause / resume request, one row per session, from disk |
+| `pause-status --children-of ID [--wait[=S]] [--json]` | The sessions ID opened that the current pause names, followed until each answered (bare `--wait`: 180 s per level below ID); exit 0 all SAFE (or none), 3 not. Read-only: what a paused main runs before it closes its children |
 | `leftovers [NAME...\|--session ID] [--json]` | Every job a session, open or closed, left running (see [Double check](#double-check)); exit 0 none, 3 some. Kills nothing |
 | `report --request ID --verdict SAFE\|NOT_SAFE [--checkpoint P] [--reason TEXT\|--reason-file F\|-] [--session ID]` | What a paused session runs to answer; you do not type it. `--reason-file` (a file, or `-` for stdin) keeps a reason with quotes away from shell quoting |
 
@@ -73,6 +74,45 @@ claudectl session pause --all && systemctl suspend
 `--json` prints the structured status (`rows` plus the `summary` below)
 instead of the table. With a wait it also carries `recheck` (the status of
 the second ask, or null) and `leftovers` (what the double check still found).
+
+## Child sessions
+
+A session can open other sessions (a tool that starts a terminal running
+`claude` for a sub-task). When that tool keeps a registry of them, point
+claudectl at it, and a pause handles the tree:
+
+```jsonc
+// ~/.config/claude-usage-panel/children.json
+{"registryDir": "/abs/dir/with/one/json/per/child",
+ "closeChildrenCommand": "/abs/tool --pause-children"}
+```
+
+Each registry file names the child and its opener by session id
+(`session_id`, `opener_session_id`; other fields are ignored, a file without
+both is skipped). The link is keyed by session id, so it survives a restart:
+a resumed session keeps its id.
+
+- **One request for the tree.** `pause --all`, `pause MAIN` and the panels'
+  Pause buttons name every live descendant of each target in the SAME
+  request, each recorded with `parent` and `depth`. Every session gets the
+  protocol directly; nothing is ever re-sent from inside a session, so
+  nothing is superseded and no child is asked to check with you first.
+- **The opener closes its children.** A session with children in the request
+  gets one more step before its own STOP: run `closeChildrenCommand`. That
+  command waits with `pause-status --children-of <its session id> --wait`,
+  closes each child that answered SAFE (`claudectl session close`), and prints
+  one resume line per child for the opener's checkpoint. A child that did not
+  answer SAFE stays open, and the opener answers NOT SAFE naming it.
+- **Longer waits.** Every default wait is 180 s plus 180 s per level of
+  children (`pause --wait`, `--children-of`, both panels' follow-up).
+- **Nested rows.** `pause-status`, the GNOME dropdown and the menu-bar app
+  draw a child under the session that opened it.
+- **Resume.** `resume --all` and the snapshots reopen every session, children
+  included, by session id; a snapshot row also keeps its `opener`. The tool
+  that opened a child must not open it a second time when it is already
+  running.
+
+No `children.json`: no cascade, and pause behaves as before.
 
 ## Double check
 

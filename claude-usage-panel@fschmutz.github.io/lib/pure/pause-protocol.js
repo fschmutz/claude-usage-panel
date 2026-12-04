@@ -13,7 +13,24 @@ import {shellQuote} from './sessions.js';
 // The protocol texts. The source of truth is this file; PAUSE_PROTOCOL steps
 // 3c, 4b and 5 name the checkpoint path, the leftovers command and the
 // report command of the request.
-function pauseProtocol({checkpoint, report, leftovers, leftoversNote, verdictFile, reasonFile, requestId}) {
+/** Step 1g for a main whose children are in the same request: close them
+ *  through the opener's own command before stopping anything of its own. */
+function childrenStep(children) {
+    if (!children?.command || !children.names?.length)
+        return '';
+    return `
+   g. Sessions you opened, paused by this same request: ${children.names.join(', ')}.
+      Before step 2, run this (it waits for their verdicts, closes each one that
+      answered SAFE and prints one resume line per child; never pause or close
+      them any other way):
+      ${children.command}
+      Copy its resume lines into the checkpoint (step 3c). Exit 0: all closed.
+      Any other exit: the children it names are still running; the verdict is
+      NOT_SAFE, naming them.
+`;
+}
+
+function pauseProtocol({checkpoint, report, leftovers, leftoversNote, verdictFile, reasonFile, requestId, children}) {
     const cp = shellQuote(checkpoint);
     return `PAUSE PROTOCOL
 ${leftoversNote}Run it before anything else. The protocol is the same for a 5-minute break and
@@ -44,7 +61,7 @@ anything owned by another session.
       unstaged edits, unpushed commits, stashes you created, lock files you hold.
    f. Things that expire while away: tokens, leases, approvals, OTP or sudo
       windows, pending scheduled actions.
-
+${childrenStep(children)}
 2. STOP - in this order:
    a. Every agent and workflow child: tell it to commit only work that passes the
       repo's gates, write a stop report (done / half-done files / next step), and
@@ -186,9 +203,11 @@ function pauseHeader(r, sentAt, held) {
  * running) and leftoversNote (pure/leftovers.js leftoversNote of what it
  * listed at delivery, '' for nothing),
  * verdictFile, reasonFile (where a NOT_SAFE reason is written, so it never
- * passes through shell quoting).
+ * passes through shell quoting), children ({names, command}: the sessions
+ * this one opened that the request also pauses, and the command that waits
+ * for and closes them; null or no command = no step).
  */
-export function pauseDeliveryText({request, sentAt, checkpoint, checkpointExists = false, report, leftovers, leftoversNote = '', verdictFile, reasonFile, via}) {
+export function pauseDeliveryText({request, sentAt, checkpoint, checkpointExists = false, report, leftovers, leftoversNote = '', verdictFile, reasonFile, via, children = null}) {
     const r = parsePauseRequest(request);
     if (!r)
         return '';
@@ -196,7 +215,7 @@ export function pauseDeliveryText({request, sentAt, checkpoint, checkpointExists
         ? ' The tool call you just tried was held back on purpose to hand you this; it is not an error.'
         : '';
     const body = r.kind === 'pause'
-        ? pauseProtocol({checkpoint, report, leftovers, leftoversNote, verdictFile, reasonFile, requestId: r.id})
+        ? pauseProtocol({checkpoint, report, leftovers, leftoversNote, verdictFile, reasonFile, requestId: r.id, children})
         : `${resumeProtocol(checkpoint, checkpointExists, leftovers)}\n${PAUSE_RESUME_GUARD}`;
     return `${pauseHeader(r, sentAt, held)}\n\n${body}\n`;
 }

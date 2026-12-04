@@ -181,7 +181,7 @@ test('sendRequest writes one 0600 request in a 0700 dir; a newer one supersedes 
     const r1 = pause.sendRequest({kind: 'pause', rows: live, from: 'gnome'});
     assert.match(r1.id, /^[a-z0-9]+-[0-9a-f]{6}$/);
     assert.deepEqual(r1.targets, [A]);
-    assert.deepEqual(r1.sessions, [{sessionId: A, name: 'API', cwd: live[0].cwd, pid: 11, procStart: '110'}],
+    assert.deepEqual(r1.sessions, [{sessionId: A, name: 'API', cwd: live[0].cwd, pid: 11, procStart: '110', parent: null, depth: 0}],
         'each target is bound to the process it was sent to');
     assert.equal(r1.origin, null);
     const file = path.join(pauseDir(io), 'request.json');

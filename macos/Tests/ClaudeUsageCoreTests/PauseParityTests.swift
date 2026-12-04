@@ -54,9 +54,19 @@ final class PauseParityTests: XCTestCase {
             let sessions = (e["sessions"] as! [[String: Any]]).map {
                 PauseSessionMeta(
                     sessionId: $0["sessionId"] as! String, name: $0["name"] as! String,
-                    cwd: $0["cwd"] as! String)
+                    cwd: $0["cwd"] as! String, parent: $0["parent"] as? String,
+                    depth: ($0["depth"] as! NSNumber).intValue)
             }
             XCTAssertEqual(r.sessions, sessions, "case \(i)")
+        }
+    }
+
+    func testWaitSeconds() throws {
+        for c in try fixture()["waitSeconds"] as! [[String: Any]] {
+            let request = Pause.parseRequest(c["request"])
+            XCTAssertEqual(
+                Pause.waitSeconds(request, under: c["under"] as? String),
+                (c["expected"] as! NSNumber).intValue, c["name"] as! String)
         }
     }
 
@@ -153,7 +163,7 @@ final class PauseStatusTests: XCTestCase {
            "checkpoint":null,"label":"NOT SAFE: deploy 7"},
           {"sessionId":"\(b)","name":"WEB","cwd":"/w/web","pid":null,"state":"later-state",
            "terminal":false,"via":null,"verdict":null,"reason":null,"checkpoint":null,
-           "label":"?"},
+           "label":"?","parent":"\(a)","depth":2},
           {"sessionId":"../x","name":"bad","state":"safe"}],
          "summary":{"label":"ignored"}}
         """
@@ -197,6 +207,7 @@ final class PauseStatusTests: XCTestCase {
         XCTAssertEqual(rows.map(\.sessionId), [Self.a, Self.b, "cccc3333", "dddd4444"])
         XCTAssertEqual(rows.map(\.name), ["API", "WEB", "docs", "dddd4444"], "the CLI's names")
         XCTAssertEqual(rows.map(\.live), [true, false, true, true])
+        XCTAssertEqual(rows.map(\.depth), [0, 2, 0, 0], "a child session is drawn under its main")
         XCTAssertEqual(rows[0].cwd, "/w/api", "the CLI's cwd")
         XCTAssertEqual(rows[0].label, "NOT SAFE: deploy 7")
         XCTAssertEqual(rows[1].label, "later-state")

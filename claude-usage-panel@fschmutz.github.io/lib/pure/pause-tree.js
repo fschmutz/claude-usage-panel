@@ -1,0 +1,108 @@
+// Pure logic - no GJS/gi imports, so it is unit-testable under plain `node`.
+// Re-exported by lib/pure.js; import from there (the Node clients import
+// this file directly).
+//
+// The pause cascade: a session that opened other sessions (its children,
+// recorded by whatever tool opened them: an opener link, child session id
+// -> opener session id) pauses with them. ONE request names the mains and
+// every live descendant, each recorded with `parent` and `depth`; every
+// session gets the protocol directly, and a main closes its children once
+// they answer, before its own verdict. Nobody writes a second request, so
+// nothing is superseded on the way down.
+//
+// pauseCascade builds that target list (Node-only: the CLI sends);
+// pauseWaitSeconds how long a verdict may take, which grows with the depth
+// below the session waited on (twin: ClaudeUsageCore/Pause.swift
+// `waitSeconds`, pinned by tests/fixtures/pause.json `waitSeconds`).
+
+import {isObject} from './json.js';
+import {isPauseSessionId, PAUSE_DEPTH_MAX, parsePauseRequest} from './pause.js';
+
+/** The verdict wait for a session with nothing below it. */
+const PAUSE_WAIT_BASE_S = 180;
+
+/**
+ * The targets of a pause, with their nesting. `picked`: the live rows the
+ * user named (or every live one); `live`: every live row, in the order to
+ * list them; `openers`: {childSessionId: openerSessionId} (an object or a Map). Every live
+ * descendant of a picked row joins the set. A row's `parent` is its opener
+ * when that one is in the set (else null: it is a main here), `depth` its
+ * distance from its main (capped at PAUSE_DEPTH_MAX). Order is depth-first:
+ * each main followed by its subtree, children in `live` order. An opener
+ * loop is broken where it is entered, so every row is listed once.
+ * @returns {object[]} the rows, each with `parent` and `depth` added
+ */
+export function pauseCascade(picked, live, openers) {
+    const links = openers instanceof Map ? openers : new Map(isObject(openers) ? Object.entries(openers) : []);
+    const opener = (sid) => {
+        const o = links.get(sid);
+        return isPauseSessionId(o) && o !== sid ? o : null;
+    };
+    const liveRows = (Array.isArray(live) ? live : []).filter((r) => isPauseSessionId(r?.session_id));
+    const chosen = (Array.isArray(picked) ? picked : []).filter((r) => isPauseSessionId(r?.session_id));
+    const set = new Map(chosen.map((r) => [r.session_id, r]));
+    for (let grew = true; grew;) {
+        grew = false;
+        for (const r of liveRows) {
+            if (!set.has(r.session_id) && set.has(opener(r.session_id))) {
+                set.set(r.session_id, r);
+                grew = true;
+            }
+        }
+    }
+    const kids = new Map();
+    for (const r of [...chosen, ...liveRows]) {
+        const p = opener(r.session_id);
+        if (!set.has(r.session_id) || !set.has(p)) continue;
+        const list = kids.get(p) ?? [];
+        if (!list.includes(r.session_id)) list.push(r.session_id);
+        kids.set(p, list);
+    }
+    const out = [];
+    const seen = new Set();
+    const walk = (sid, parent, depth) => {
+        if (seen.has(sid)) return;
+        seen.add(sid);
+        out.push({...set.get(sid), parent, depth: Math.min(depth, PAUSE_DEPTH_MAX)});
+        for (const c of kids.get(sid) ?? []) walk(c, sid, depth + 1);
+    };
+    const order = [...new Set([...chosen, ...liveRows].map((r) => r.session_id))].filter((sid) => set.has(sid));
+    for (const sid of order) if (!set.has(opener(sid))) walk(sid, null, 0);
+    // what is left sits on an opener loop: the first one met becomes a main
+    for (const sid of order) walk(sid, null, 0);
+    return out;
+}
+
+/**
+ * How long to wait for the verdicts of `request`: PAUSE_WAIT_BASE_S, plus
+ * as much again per level of sessions below. `under` (a session id) counts
+ * only the levels below that session - what a main waits for its children
+ * - and null the whole request. A request with no nesting is the base.
+ */
+export function pauseWaitSeconds(request, {under = null, base = PAUSE_WAIT_BASE_S} = {}) {
+    const r = parsePauseRequest(request);
+    const sessions = r?.sessions ?? [];
+    const parent = new Map(sessions.map((s) => [s.sessionId, s.parent]));
+    const below = (sid) => {
+        // depth of sid under `under`, or -1 when `under` is not its ancestor
+        let d = 0;
+        const seen = new Set();
+        for (let p = sid; p && !seen.has(p); p = parent.get(p) ?? null, d++) {
+            if (p === under) return d;
+            seen.add(p);
+        }
+        return -1;
+    };
+    let levels = 0;
+    for (const s of sessions) {
+        const d = under === null ? s.depth : below(s.sessionId);
+        if (d > levels) levels = Math.min(d, PAUSE_DEPTH_MAX);
+    }
+    return base * (1 + levels);
+}
+
+/** The rows of `rows` (pauseRows targets) whose parent is `sessionId`:
+ *  what a main waits on before it closes them. */
+export function pauseChildRows(rows, sessionId) {
+    return (Array.isArray(rows) ? rows : []).filter((r) => r?.parent === sessionId && r.sessionId !== sessionId);
+}

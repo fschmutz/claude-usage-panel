@@ -117,6 +117,14 @@ export function pauseDir(io) {
   return path.join(stateDir(io), 'pause');
 }
 
+/** The opener links of the pause cascade: where the tool that opens child
+ *  sessions keeps its registry, and the command a main runs to close its
+ *  children (claude-code/children.js). A user config file, never written
+ *  here; ~/.config on every platform. */
+export function childrenConfigPath(io) {
+  return path.join(env(io).XDG_CONFIG_HOME || path.join(homedir(io), '.config'), APP, 'children.json');
+}
+
 /** `claudectl routine update`: the routine as it stood before each write. */
 export function routinesDir(io) {
   return path.join(stateDir(io), 'routines');

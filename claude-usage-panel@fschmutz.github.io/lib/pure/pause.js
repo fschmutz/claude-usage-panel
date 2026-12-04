@@ -87,6 +87,9 @@ export function cleanPauseText(v, max = PAUSE_TEXT_MAX) {
 }
 
 const posInt = (v) => (Number.isInteger(v) && v > 0 ? v : null);
+/** The deepest a session is ever recorded below its top main. */
+export const PAUSE_DEPTH_MAX = 8;
+const optDepth = (v) => (Number.isInteger(v) && v >= 0 && v <= PAUSE_DEPTH_MAX ? v : 0);
 const optStart = (v) => (typeof v === 'string' && /^\d{1,20}$/.test(v) ? v : null);
 
 /**
@@ -95,7 +98,11 @@ const optStart = (v) => (typeof v === 'string' && /^\d{1,20}$/.test(v) ? v : nul
  * is null). `sessions` is the metadata the CLI records per target: name and
  * cwd for the rows (a session that ended still has its name), pid and
  * procStart so a later process resuming the same id is not paused by it.
- * `origin` is the sending session's id when `from` is "session".
+ * `parent` is the session that opened it (a child session), when that one
+ * is in the request too, and `depth` how far below its top main it sits
+ * (0 = a main): a main closes its children once they answer
+ * (./pause-tree.js). `origin` is the sending session's id when `from` is
+ * "session".
  */
 export function parsePauseRequest(raw) {
     if (!isObject(raw))
@@ -118,6 +125,8 @@ export function parsePauseRequest(raw) {
         .map((s) => ({
             sessionId: s.sessionId, name: cleanPauseText(s.name) ?? '', cwd: cleanPauseText(s.cwd) ?? '',
             pid: posInt(s.pid), procStart: optStart(s.procStart),
+            parent: isPauseSessionId(s.parent) && s.parent !== s.sessionId ? s.parent : null,
+            depth: optDepth(s.depth),
         }));
     return {
         version: PAUSE_VERSION, id, kind, at, targets, from: SOURCE_SET.has(from) ? from : 'cli', sessions,
@@ -312,7 +321,8 @@ export function pauseRowName(sessionId, live = null, meta = null) {
  * superseded; null / undefined does not.
  * @returns {{targets: object[], others: object[], summary: object}}
  *   targets  one row per target in request order ("all" = the live ids):
- *            sessionId, name, cwd, pid (null when not running) + the row state
+ *            sessionId, name, cwd, pid (null when not running), parent and
+ *            depth (the request's nesting, null / 0 when unrecorded) + the row state
  *   others   every other live session: sessionId, name, cwd, pid, state null
  *   summary  pauseSummary over the targets
  */
@@ -333,7 +343,7 @@ export function pauseRows({request, currentId, live = [], records = {}, nowMs}) 
         });
         return {
             sessionId, name: pauseRowName(sessionId, l, m), cwd: cleanPauseText(l?.cwd || m?.cwd) ?? '',
-            pid: posInt(l?.pid), ...st,
+            pid: posInt(l?.pid), parent: m?.parent ?? null, depth: m?.depth ?? 0, ...st,
         };
     });
     const targeted = new Set(ids);

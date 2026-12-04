@@ -27,6 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync, spawn as nodeSpawn} from 'node:child_process';
 
+import {readOpeners} from './children.js';
 import {autosavePausePath, nowOf, projectsDir, tabsDir, transcriptPath} from './paths.js';
 import {readJSON, writePrivate} from './private-fs.js';
 import {openRegistry} from './registry.js';
@@ -225,11 +226,16 @@ export function openTabs(io = {}) {
 
   function write(label, sessions) {
     if (!isValidLabel(label)) throw new Error(`bad label ${label} (letters, digits, . _ -)`);
+    // the opener link (children.js) rides along, so a restore still knows
+    // which session opened which even when the opener's registry is gone
+    const openers = readOpeners(io);
     const snap = {
       version: 1,
       savedAt: now(),
-      sessions: sessions.map(({name, cwd, session_id, window, tab}) => (
-        window === undefined ? {name, cwd, session_id} : {name, cwd, session_id, window, tab})),
+      sessions: sessions.map(({name, cwd, session_id, window, tab}) => ({
+        name, cwd, session_id, ...(window === undefined ? {} : {window, tab}),
+        ...(openers[session_id] ? {opener: openers[session_id]} : {}),
+      })),
     };
     const file = path.join(store(), `${label}.json`);
     writePrivate(file, `${JSON.stringify(snap, null, 2)}\n`);

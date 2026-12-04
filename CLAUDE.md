@@ -354,7 +354,7 @@ and the Swift twin together, and keep the fixture matching.
 
 - **`claude-usage-panel@fschmutz.github.io/lib/pure.js`** - GNOME pure logic,
   a barrel over `lib/pure/{usage,pace,cursor,warehouse,events,poll,pings,
- sessions,accounts,accountStore,notices,codex,snapshots,layout,waiting,pause,pause-protocol,leftovers,board,awake,awake-power,json}.js` (`layout.js`, the dropdown
+ sessions,accounts,accountStore,notices,codex,snapshots,layout,waiting,pause,pause-protocol,pause-tree,leftovers,board,awake,awake-power,json}.js` (`layout.js`, the dropdown
   geometry, is GNOME-only: the macOS popover sizes itself). No `gi`/GJS
   imports anywhere under `pure/`, so it all runs under plain `node` for tests
   and in the Node clients. This is the reference implementation: the GNOME

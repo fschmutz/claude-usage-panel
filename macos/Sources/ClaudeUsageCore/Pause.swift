@@ -66,11 +66,19 @@ public struct PauseSessionMeta: Equatable, Sendable {
     public let sessionId: String
     public let name: String
     public let cwd: String
+    /// The session that opened this one, when it is paused by the same
+    /// request (it closes this one once it answers); nil for a main.
+    public let parent: String?
+    /// Levels below its main: 0 for a main.
+    public let depth: Int
 
-    public init(sessionId: String, name: String, cwd: String) {
+    public init(sessionId: String, name: String, cwd: String, parent: String? = nil, depth: Int = 0)
+    {
         self.sessionId = sessionId
         self.name = name
         self.cwd = cwd
+        self.parent = parent
+        self.depth = depth
     }
 }
 
@@ -199,6 +207,46 @@ public enum Pause {
 
     private static func optText(_ value: Any?) -> String? { cleanText(value) }
 
+    /// The deepest a session is recorded below its main (twin of JS PAUSE_DEPTH_MAX).
+    public static let depthMax = 8
+    /// The verdict wait for a session with nothing below it (JS PAUSE_WAIT_BASE_S).
+    public static let waitBaseSeconds = 180
+
+    /// A recorded depth: a whole JSON number in 0...depthMax, else 0.
+    static func depth(_ value: Any?) -> Int {
+        guard let n = value as? NSNumber, !Accounts.isJSONBool(n) else { return 0 }
+        let d = n.doubleValue
+        guard d == d.rounded(), d >= 0, d <= Double(depthMax) else { return 0 }
+        return Int(d)
+    }
+
+    /// How long to wait for the verdicts of `request`: the base, plus as
+    /// much again per level of sessions below `under` (nil = the whole
+    /// request). Twin of JS pauseWaitSeconds (pure/pause-tree.js).
+    public static func waitSeconds(_ request: PauseRequest?, under: String? = nil) -> Int {
+        let sessions = request?.sessions ?? []
+        let parent = Dictionary(
+            sessions.map { ($0.sessionId, $0.parent) }, uniquingKeysWith: { a, _ in a })
+        func below(_ sid: String, _ top: String) -> Int {
+            var d = 0
+            var seen = Set<String>()
+            var p: String? = sid
+            while let cur = p, !seen.contains(cur) {
+                if cur == top { return d }
+                seen.insert(cur)
+                p = parent[cur] ?? nil
+                d += 1
+            }
+            return -1
+        }
+        var levels = 0
+        for s in sessions {
+            let d = under.map { below(s.sessionId, $0) } ?? s.depth
+            if d > levels { levels = min(d, depthMax) }
+        }
+        return waitBaseSeconds * (1 + levels)
+    }
+
     /// A request, or nil when a field has the wrong JSON type. `targets` is
     /// "all" or a non-empty list of session ids (invalid ids dropped,
     /// duplicates removed; none left is nil). An unknown `from` is cli.
@@ -229,8 +277,10 @@ public enum Pause {
             guard let s = item as? [String: Any], isSessionId(s["sessionId"]),
                 let sid = s["sessionId"] as? String
             else { return nil }
+            let parent = isSessionId(s["parent"]) ? s["parent"] as? String : nil
             return PauseSessionMeta(
-                sessionId: sid, name: optText(s["name"]) ?? "", cwd: optText(s["cwd"]) ?? "")
+                sessionId: sid, name: optText(s["name"]) ?? "", cwd: optText(s["cwd"]) ?? "",
+                parent: parent == sid ? nil : parent, depth: depth(s["depth"]))
         }
         let from = (obj["from"] as? String).flatMap(PauseSource.init(rawValue:)) ?? .cli
         let origin = isSessionId(obj["origin"]) ? obj["origin"] as? String : nil
@@ -295,6 +345,8 @@ public struct PauseStatusRow: Equatable, Sendable, Identifiable {
     public let name: String
     public let cwd: String
     public let pid: Int?
+    /// Levels below the main that opened it (0 = a main).
+    public var depth: Int = 0
     public let state: String
     public let row: PauseRow?
 
@@ -315,6 +367,8 @@ public struct PausePanelRow: Equatable, Sendable, Identifiable {
     public let live: Bool
     /// The running process (focus, the session board); nil when it is not.
     public let pid: Int?
+    /// Levels below the main that opened it, drawn as an indent (0 = a main).
+    public var depth: Int = 0
     /// Where it stands on the current request; nil when it is not a target.
     public let row: PauseRow?
     public let label: String
@@ -346,7 +400,8 @@ extension Pause {
                 rows.append(
                     PauseStatusRow(
                         sessionId: sid, name: rowName(sid, name: r["name"], cwd: r["cwd"]),
-                        cwd: optText(r["cwd"]) ?? "", pid: pid?.intValue, state: state, row: row))
+                        cwd: optText(r["cwd"]) ?? "", pid: pid?.intValue, depth: depth(r["depth"]),
+                        state: state, row: row))
             }
         }
         return PauseStatus(
@@ -369,7 +424,7 @@ extension Pause {
             out.append(
                 PausePanelRow(
                     sessionId: r.sessionId, name: r.name,
-                    cwd: r.cwd, live: l != nil, pid: l?.pid, row: r.row,
+                    cwd: r.cwd, live: l != nil, pid: l?.pid, depth: r.depth, row: r.row,
                     label: r.row.map(rowLabel) ?? r.state))
         }
         for l in live where isSessionId(l.sessionId) && seen.insert(l.sessionId).inserted {

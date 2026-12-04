@@ -68,8 +68,13 @@ The Swift twin covers only what the app reads (request, row states, summary,
 row names, text cleaning, the status JSON); the delivery side is Node-only;
 `claude-code/pause.js` does the 0600 file I/O under
 `<state dir>/claude-usage-panel/pause/`, `pause-hook.js` delivers it (an
-asyncRewake waiter + a PreToolUse backstop, claimed exactly once). See
-[[Pause]].
+asyncRewake waiter + a PreToolUse backstop, claimed exactly once). Sessions
+another session opened (the opener links of
+`~/.config/claude-usage-panel/children.json`, `claude-code/children.js`) join
+the same request with `parent` and `depth` (`lib/pure/pause-tree.js`
+`pauseCascade`); the opener closes them after `pause-status --children-of`
+reports their verdicts, and every wait grows by 180 s per level
+(`pauseWaitSeconds`, Swift `Pause.waitSeconds`). See [[Pause]].
 
 **Session pings and today's sessions** are the third piece of the contract
 (`tests/fixtures/sessions.json`, asserted by `tests/sessions.test.js` and the
@@ -117,6 +122,7 @@ claude-usage-panel@fschmutz.github.io/   # GNOME Shell extension (GJS / ESM)
     │   ├── waiting.js  # waiting-on-you list: hook events, markers, age, focus plan
     │   ├── pause.js    # pause / resume: request, delivery and verdict shapes, row state, waiter ownership
     │   ├── pause-protocol.js # the PAUSE / RESUME protocol texts a session receives (Node-only prose)
+    │   ├── pause-tree.js # the pause cascade: child sessions nested under their opener, the scaled wait
     │   ├── leftovers.js# what a session left running: job vs harness, redaction, grouping (Node-only)
     │   ├── board.js    # the session board: waiting + pause + today's sessions joined per session id
     │   ├── awake.js    # keep-awake: session math, the battery/thermal floors, the recovery journal
@@ -273,6 +279,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── pause.js            # openPause(io): the pause request, deliveries, verdicts, waiter locks, checkpoints
 ├── pause-hook.js       # Claude Code hook: asyncRewake waiter (SessionStart / Stop) + PreToolUse backstop
 ├── pause-cli.js        # `claudectl session pause | resume | report | pause-status | leftovers`
+├── children.js         # the opener links (children.json): which live session opened which
 ├── mail.js             # openMail(io): messages between sessions of every login, taken once by the pause waiter
 ├── mail-cli.js         # `claudectl session send | inbox | peers`
 ├── leftovers.js        # what each session left running: the process table + CLAUDE_CODE_SESSION_ID

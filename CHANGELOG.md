@@ -6,6 +6,19 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Pause cascade for child sessions. When the tool that opens sessions from
+  other sessions keeps a registry (`~/.config/claude-usage-panel/children.json`:
+  `registryDir`, `closeChildrenCommand`), a pause names every live descendant
+  of its targets in ONE request, nested under the session that opened it.
+  That session waits for its children's verdicts with the new
+  `claudectl session pause-status --children-of ID [--wait]`, closes the ones
+  that answered SAFE and keeps their resume lines; nothing is re-sent from
+  inside a session, so nothing is superseded. Default waits grow by 180 s per
+  level of children, both panels draw children indented under their main,
+  and snapshots keep each session's `opener`. No config: pause works as before.
+
 ## [3.13.0] - 2026-12-02
 
 ### Added
