@@ -64,7 +64,8 @@ picks the terminal, --dry-run prints and runs nothing).`,
 where its delivery and verdict stand. --children-of ID keeps the sessions ID
 opened (what a paused main runs, through its closeChildrenCommand, before it
 closes them): --wait follows them until each answered (default: 180 s per
-level below ID).`,
+level below ID). Exit 0 only when the current pause names ID and every child
+answered SAFE.`,
   leftovers: `Every process still carrying a session's CLAUDE_CODE_SESSION_ID that is not
 the harness's own: Bash tool commands and what they started, and anything
 orphaned. The hooks and MCP servers of an OPEN session are its harness; a
@@ -158,9 +159,11 @@ function printTable(out, {request, rows, summary}) {
     return;
   }
   out(`${request.kind} ${request.id}  sent ${formatClock(request.at)} from ${request.from}: ${summary.label}\n`);
-  const w = Math.max(4, ...rows.map((r) => r.name.length));
+  // a child session is indented under the session that opened it
+  const shown = (r) => `${'  '.repeat(r.depth ?? 0)}${r.name}`;
+  const w = Math.max(4, ...rows.map((r) => shown(r).length));
   out(`  ${'NAME'.padEnd(w)}  SESSION   STATE\n`);
-  for (const r of rows) out(`  ${r.name.padEnd(w)}  ${r.sessionId.slice(0, 8)}  ${r.label}\n`);
+  for (const r of rows) out(`  ${shown(r).padEnd(w)}  ${r.sessionId.slice(0, 8)}  ${r.label}\n`);
 }
 
 /** Poll the request until every row is terminal or `seconds` pass,
@@ -184,7 +187,7 @@ async function follow(pause, request, seconds, io, {json, out}) {
       for (const r of st.rows) {
         if (seen.get(r.sessionId) === r.label) continue;
         seen.set(r.sessionId, r.label);
-        out(`  ${r.name}: ${r.label}\n`);
+        out(`  ${'  '.repeat(r.depth ?? 0)}${r.name}: ${r.label}\n`);
       }
     }
     if (st.summary.done || now() >= deadline) return st;
@@ -432,8 +435,8 @@ function reportCmd(pause, opts, io, out) {
  * `pause-status --children-of ID`: the rows of the current request whose
  * parent is ID, followed until each is terminal (or --wait runs out). JSON:
  * {request: {id, kind, at} | null, parent, rows: [{sessionId, pid, name, cwd,
- * depth, state, verdict, reason, checkpoint}], summary}. Exit 0 when every
- * row is SAFE (none = 0), else 3. Reads only: it never sends a request, so
+ * depth, state, verdict, reason, checkpoint}], summary}. Exit 0 when the
+ * current pause names ID and every row is SAFE (none = 0), else 3. Reads only: it never sends a request, so
  * the main it runs in cannot supersede the pause it is answering.
  */
 async function childrenCmd(pause, opts, io, out) {
@@ -454,7 +457,10 @@ async function childrenCmd(pause, opts, io, out) {
   }
   const rows = request?.kind === 'pause' && st ? pick(st) : [];
   const summary = pauseSummary(rows, 'pause');
-  const ok = rows.every((r) => r.state === 'safe');
+  // fail closed: "no children" is proven only by a pause that names ID; no
+  // request, a resume, or one that replaced it (a click meanwhile) is exit 3
+  const named = request?.kind === 'pause' && (request.targets === 'all' || request.targets.includes(parent));
+  const ok = named && rows.every((r) => r.state === 'safe');
   if (opts.json) {
     out(`${JSON.stringify({
       request: request ? {id: request.id, kind: request.kind, at: request.at} : null, parent,
@@ -464,6 +470,8 @@ async function childrenCmd(pause, opts, io, out) {
       })),
       summary: {total: summary.total, safe: summary.safe, notSafe: summary.notSafe, done: summary.done, ok, label: summary.label},
     }, null, 2)}\n`);
+  } else if (!named) {
+    out(`the current request does not pause ${parent.slice(0, 8)}: children not proven paused\n`);
   } else if (!rows.length) {
     out(`no session opened by ${parent.slice(0, 8)} in the current pause\n`);
   } else {

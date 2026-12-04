@@ -175,17 +175,17 @@ test('--children-of: a child with no verdict exits 3 once the wait runs out, nam
     assert.equal(await c.run('pause-status', '--children-of', B, '--wait=5'), 3);
     assert.ok(slept >= 5 && slept <= 6);
     assert.match(c.out(), /GRAND +cccc3333 +no waiter yet/);
-    // the default wait under KID is one level: 360 s
+    // the default wait under KID is its one level: 180 s, one base under the whole
     slept = 0;
     c.reset();
     assert.equal(await c.run('pause-status', '--children-of', B, '--wait', '--json'), 3);
-    assert.ok(slept >= 360 && slept <= 361, `slept ${slept}`);
+    assert.ok(slept >= 180 && slept <= 181, `slept ${slept}`);
     assert.equal(JSON.parse(c.out()).rows[0].state, 'unarmed');
     // without --wait: one read, no sleep
     slept = 0;
     assert.equal(await c.run('pause-status', '--children-of', B), 3);
     assert.equal(slept, 0);
-    // a leaf and a stranger have no children: exit 0, rows []
+    // a leaf of the request has no children: exit 0, rows []
     c.reset();
     assert.equal(await c.run('pause-status', '--children-of', C, '--json'), 0);
     assert.deepEqual(JSON.parse(c.out()).rows, []);
@@ -236,4 +236,37 @@ test('a snapshot keeps the opener link, and a restored child (same id) is still 
     assert.equal(await cli(reopened).run('pause', 'MAIN', '--no-wait'), 0);
     assert.deepEqual(request(reopened).sessions.map((s) => [s.name, s.parent, s.depth, s.pid]),
         [['MAIN', null, 0, 111], ['KID', A, 1, 112], ['GRAND', B, 2, 113]]);
+});
+
+test('--children-of fails closed: no request, a resume, or a pause that does not name ID is exit 3', async (t) => {
+    const io = cascadeWorld(t);
+    const c = cli(io);
+    assert.equal(await c.run('pause-status', '--children-of', A, '--json'), 3, 'no request yet');
+    assert.equal(JSON.parse(c.out()).request, null);
+    // a panel click for SOLO alone replaced the tree's request: MAIN's children are not proven
+    await c.run('pause', 'SOLO', '--no-wait');
+    c.reset();
+    assert.equal(await c.run('pause-status', '--children-of', A), 3);
+    assert.match(c.out(), /does not pause aaaa1111: children not proven paused/);
+    await c.run('resume', 'SOLO', '--no-wait');
+    assert.equal(await c.run('pause-status', '--children-of', D), 3, 'a resume proves nothing');
+});
+
+test('pause-status text indents each child under the session that opened it', async (t) => {
+    const io = cascadeWorld(t);
+    const c = cli(io);
+    await c.run('pause', '--all', '--no-wait');
+    c.reset();
+    await c.run('pause-status');
+    assert.match(c.out(), /\n {2}MAIN {7}aaaa1111/);
+    assert.match(c.out(), /\n {4}KID {6}bbbb2222/);
+    assert.match(c.out(), /\n {6}GRAND {2}cccc3333/);
+});
+
+test('the close step tells the main to run it in the background and never cut it short', async (t) => {
+    const io = cascadeWorld(t);
+    await cli(io).run('pause', '--all', '--no-wait');
+    const pause = openPause(io);
+    assert.match(pause.deliveryText(A, pause.readRequest(), 'rewake'),
+        /start it in the background and wait for its exit, never\s+cut it short/);
 });

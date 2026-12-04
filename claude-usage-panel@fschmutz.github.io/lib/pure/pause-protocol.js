@@ -22,7 +22,9 @@ function childrenStep(children) {
    g. Sessions you opened, paused by this same request: ${children.names.join(', ')}.
       Before step 2, run this (it waits for their verdicts, closes each one that
       answered SAFE and prints one resume line per child; never pause or close
-      them any other way):
+      them any other way). It can take minutes, longer than a foreground shell
+      call may run: start it in the background and wait for its exit, never
+      cut it short:
       ${children.command}
       Copy its resume lines into the checkpoint (step 3c). Exit 0: all closed.
       Any other exit: the children it names are still running; the verdict is

@@ -220,9 +220,10 @@ public enum Pause {
         return Int(d)
     }
 
-    /// How long to wait for the verdicts of `request`: the base, plus as
-    /// much again per level of sessions below `under` (nil = the whole
-    /// request). Twin of JS pauseWaitSeconds (pure/pause-tree.js).
+    /// How long to wait for the verdicts of `request`: the whole request
+    /// (`under` nil) is the base plus as much again per level of nesting; a
+    /// main waiting for its children is the base per level below it, at
+    /// least one. Twin of JS pauseWaitSeconds (pure/pause-tree.js).
     public static func waitSeconds(_ request: PauseRequest?, under: String? = nil) -> Int {
         let sessions = request?.sessions ?? []
         let parent = Dictionary(
@@ -244,7 +245,7 @@ public enum Pause {
             let d = under.map { below(s.sessionId, $0) } ?? s.depth
             if d > levels { levels = min(d, depthMax) }
         }
-        return waitBaseSeconds * (1 + levels)
+        return under == nil ? waitBaseSeconds * (1 + levels) : waitBaseSeconds * max(1, levels)
     }
 
     /// A request, or nil when a field has the wrong JSON type. `targets` is

@@ -42,7 +42,7 @@ TTL rule, in the terminal and in both panels.
 | `pause [NAME...\|--all] [--include-self] [--wait[=S]\|--no-wait] [--json]` | Send the pause protocol and follow each row until every one is terminal or the wait ends (180 s by default) |
 | `resume [NAME...\|--all] [--wait[=S]\|--no-wait] [--terminal=BIN] [--dry-run]` | Every session paused and not resumed since: running ones get the resume protocol; closed ones with a pending checkpoint are reopened in your terminal with it |
 | `pause-status [--json]` | The last pause / resume request, one row per session, from disk |
-| `pause-status --children-of ID [--wait[=S]] [--json]` | The sessions ID opened that the current pause names, followed until each answered (bare `--wait`: 180 s per level below ID); exit 0 all SAFE (or none), 3 not. Read-only: what a paused main runs before it closes its children |
+| `pause-status --children-of ID [--wait[=S]] [--json]` | The sessions ID opened that the current pause names, followed until each answered (bare `--wait`: 180 s per level below ID, one level less than the whole pause's wait); exit 0 only when the current pause names ID and every child answered SAFE (none counts), else 3. Read-only: what a paused main runs before it closes its children |
 | `leftovers [NAME...\|--session ID] [--json]` | Every job a session, open or closed, left running (see [Double check](#double-check)); exit 0 none, 3 some. Kills nothing |
 | `report --request ID --verdict SAFE\|NOT_SAFE [--checkpoint P] [--reason TEXT\|--reason-file F\|-] [--session ID]` | What a paused session runs to answer; you do not type it. `--reason-file` (a file, or `-` for stdin) keeps a reason with quotes away from shell quoting |
 
@@ -103,8 +103,10 @@ a resumed session keeps its id.
   closes each child that answered SAFE (`claudectl session close`), and prints
   one resume line per child for the opener's checkpoint. A child that did not
   answer SAFE stays open, and the opener answers NOT SAFE naming it.
-- **Longer waits.** Every default wait is 180 s plus 180 s per level of
-  children (`pause --wait`, `--children-of`, both panels' follow-up).
+- **Longer waits.** The default wait of a pause is 180 s plus 180 s per
+  level of children (`pause --wait`, both panels' follow-up); a main waits
+  180 s per level below it, always one level less, so a hung child is named
+  in the main's NOT SAFE before the pause itself gives up.
 - **Nested rows.** `pause-status`, the GNOME dropdown and the menu-bar app
   draw a child under the session that opened it.
 - **Resume.** `resume --all` and the snapshots reopen every session, children

@@ -74,10 +74,12 @@ export function pauseCascade(picked, live, openers) {
 }
 
 /**
- * How long to wait for the verdicts of `request`: PAUSE_WAIT_BASE_S, plus
- * as much again per level of sessions below. `under` (a session id) counts
- * only the levels below that session - what a main waits for its children
- * - and null the whole request. A request with no nesting is the base.
+ * How long to wait for the verdicts of `request`. The whole request (`under`
+ * null): PAUSE_WAIT_BASE_S, plus as much again per level of nesting. A main
+ * waiting for its children (`under` = its session id): the base per level
+ * below it, at least one - always one base shorter than the wait above it,
+ * so a hung child ends the main's wait in time for the main to answer
+ * NOT SAFE naming it, before its own requester gives up.
  */
 export function pauseWaitSeconds(request, {under = null, base = PAUSE_WAIT_BASE_S} = {}) {
     const r = parsePauseRequest(request);
@@ -98,7 +100,7 @@ export function pauseWaitSeconds(request, {under = null, base = PAUSE_WAIT_BASE_
         const d = under === null ? s.depth : below(s.sessionId);
         if (d > levels) levels = Math.min(d, PAUSE_DEPTH_MAX);
     }
-    return base * (1 + levels);
+    return under === null ? base * (1 + levels) : base * Math.max(1, levels);
 }
 
 /** The rows of `rows` (pauseRows targets) whose parent is `sessionId`:
