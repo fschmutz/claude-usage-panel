@@ -110,9 +110,14 @@ a resumed session keeps its id.
 - **Nested rows.** `pause-status`, the GNOME dropdown and the menu-bar app
   draw a child under the session that opened it.
 - **Resume.** `resume --all` and the snapshots reopen every session, children
-  included, by session id; a snapshot row also keeps its `opener`. The tool
-  that opened a child must not open it a second time when it is already
-  running.
+  included, by session id, and the opener link (keyed by session id in the
+  registry) still holds. `claudectl` writes
+  `<state dir>/claude-usage-panel/pause/<session id>.resumed.json` when it
+  reopens a paused session: the tool that opened a child must not open it a
+  second time when it is already running or was just reopened.
+- **Fail closed.** A config without `closeChildrenCommand` cascades nothing (a
+  child nobody closes is never paused as one); a registry over 512 records
+  stops the pause with a named error rather than leaving some children out.
 
 No `children.json`: no cascade, and pause behaves as before.
 

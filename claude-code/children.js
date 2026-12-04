@@ -33,15 +33,22 @@ export function readChildrenConfig(io = {}) {
   };
 }
 
-/** {childSessionId: openerSessionId} from the registry; {} without one. */
+/** {childSessionId: openerSessionId} from the registry; {} without one,
+ *  and {} without a closeChildrenCommand: a child nobody would close is
+ *  never cascaded. A registry over REGISTRY_MAX files throws (named)
+ *  rather than pausing some children and silently not others. */
 export function readOpeners(io = {}, config = readChildrenConfig(io)) {
   const out = {};
-  if (!config.registryDir) return out;
+  if (!config.registryDir || !config.closeCommand) return out;
   let names;
   try {
-    names = fs.readdirSync(config.registryDir).filter((f) => f.endsWith('.json')).sort().slice(0, REGISTRY_MAX);
+    names = fs.readdirSync(config.registryDir).filter((f) => f.endsWith('.json')).sort();
   } catch {
     return out;
+  }
+  if (names.length > REGISTRY_MAX) {
+    throw new Error(`children registry ${config.registryDir} holds ${names.length} records, over ${REGISTRY_MAX}: ` +
+      'prune it (or remove registryDir from children.json) before pausing');
   }
   for (const f of names) {
     const rec = readJSON(path.join(config.registryDir, f));

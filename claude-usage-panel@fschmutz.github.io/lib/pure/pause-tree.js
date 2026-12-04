@@ -27,7 +27,8 @@ const PAUSE_WAIT_BASE_S = 180;
  * list them; `openers`: {childSessionId: openerSessionId} (an object or a Map). Every live
  * descendant of a picked row joins the set. A row's `parent` is its opener
  * when that one is in the set (else null: it is a main here), `depth` its
- * distance from its main (capped at PAUSE_DEPTH_MAX). Order is depth-first:
+ * distance from its main, at most PAUSE_DEPTH_MAX (a session deeper than
+ * that is listed as a main of its own subtree). Order is depth-first:
  * each main followed by its subtree, children in `live` order. An opener
  * loop is broken where it is entered, so every row is listed once.
  * @returns {object[]} the rows, each with `parent` and `depth` added
@@ -63,12 +64,15 @@ export function pauseCascade(picked, live, openers) {
     const walk = (sid, parent, depth) => {
         if (seen.has(sid)) return;
         seen.add(sid);
-        out.push({...set.get(sid), parent, depth: Math.min(depth, PAUSE_DEPTH_MAX)});
-        for (const c of kids.get(sid) ?? []) walk(c, sid, depth + 1);
+        out.push({...set.get(sid), parent, depth});
+        // never nest below the cap: a deeper session becomes a main of its
+        // own (the final loop), so every recorded depth is exact
+        if (depth < PAUSE_DEPTH_MAX) for (const c of kids.get(sid) ?? []) walk(c, sid, depth + 1);
     };
     const order = [...new Set([...chosen, ...liveRows].map((r) => r.session_id))].filter((sid) => set.has(sid));
     for (const sid of order) if (!set.has(opener(sid))) walk(sid, null, 0);
-    // what is left sits on an opener loop: the first one met becomes a main
+    // what is left sits on an opener loop or below the cap: the first one
+    // met becomes a main
     for (const sid of order) walk(sid, null, 0);
     return out;
 }

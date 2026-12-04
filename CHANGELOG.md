@@ -16,8 +16,8 @@ semantic versioning.
   `claudectl session pause-status --children-of ID [--wait]`, closes the ones
   that answered SAFE and keeps their resume lines; nothing is re-sent from
   inside a session, so nothing is superseded. Default waits grow by 180 s per
-  level of children, both panels draw children indented under their main,
-  and snapshots keep each session's `opener`. No config: pause works as before.
+  level of children, and the terminal and both panels draw children indented
+  under their main. No config: pause works as before.
 
 ## [3.13.0] - 2026-12-02
 

@@ -109,16 +109,18 @@ final class PauseState: ObservableObject {
     private func follow() {
         followTask?.cancel()
         followTask = Task { [weak self] in
-            var elapsed = 0
             while true {
                 guard let self, !Task.isCancelled else { return }
                 await self.refresh()
-                if self.status?.summary.done ?? true { return }
-                // the CLI's own default wait for the request just read:
-                // longer per level of child sessions
-                if elapsed >= Pause.waitSeconds(self.status?.request) { return }
+                guard let st = self.status, let request = st.request, !st.summary.done else {
+                    return
+                }
+                // the CLI's own default wait for the request just read,
+                // counted from when it was sent (as GNOME does): longer per
+                // level of child sessions
+                let age = Date().timeIntervalSince1970 - request.at / 1000
+                if age >= Double(Pause.waitSeconds(request)) { return }
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
-                elapsed += 2
             }
         }
     }

@@ -13,7 +13,6 @@ import {pauseCascade, pauseChildRows, pauseWaitSeconds} from '../claude-usage-pa
 import {main} from '../claude-code/session-cli.js';
 import {openPause} from '../claude-code/pause.js';
 import {readChildrenConfig, readOpeners} from '../claude-code/children.js';
-import {openTabs} from '../claude-code/tabs.js';
 import {childrenConfigPath, pauseDir} from '../claude-code/paths.js';
 import {A, B, pauseWorld} from './pause-world.js';
 
@@ -175,11 +174,12 @@ test('--children-of: a child with no verdict exits 3 once the wait runs out, nam
     assert.equal(await c.run('pause-status', '--children-of', B, '--wait=5'), 3);
     assert.ok(slept >= 5 && slept <= 6);
     assert.match(c.out(), /GRAND +cccc3333 +no waiter yet/);
-    // the default wait under KID is its one level: 180 s, one base under the whole
-    slept = 0;
+    // the default wait under KID is its one level: 180 s from the SEND,
+    // one base under the whole pause's
     c.reset();
     assert.equal(await c.run('pause-status', '--children-of', B, '--wait', '--json'), 3);
-    assert.ok(slept >= 180 && slept <= 181, `slept ${slept}`);
+    const sentAt = openPause(io).readRequest().at;
+    assert.ok(io.nowMs() - sentAt >= 180_000 && io.nowMs() - sentAt <= 181_000, `${io.nowMs() - sentAt} ms`);
     assert.equal(JSON.parse(c.out()).rows[0].state, 'unarmed');
     // without --wait: one read, no sleep
     slept = 0;
@@ -223,14 +223,8 @@ test('pause --all with children waits 180 s per level by default', async (t) => 
     assert.ok(slept >= 540 && slept <= 541, `slept ${slept}`);
 });
 
-test('a snapshot keeps the opener link, and a restored child (same id) is still cascaded', async (t) => {
+test('a restored child (same session id, new pid) is still cascaded: the link is keyed by id', async (t) => {
     const io = cascadeWorld(t);
-    const snap = openTabs(io).save('before-restart');
-    const openers = Object.fromEntries(snap.sessions.map((s) => [s.name, s.opener ?? null]));
-    assert.deepEqual(openers, {MAIN: null, KID: A, GRAND: B, SOLO: null});
-    const onDisk = JSON.parse(fs.readFileSync(snap.file, 'utf8')).sessions.find((s) => s.name === 'KID');
-    assert.equal(onDisk.opener, A);
-    // reopen = same session ids under new pids: the link is keyed by id, not pid
     const reopened = pauseWorld(t, SESSIONS.map((s) => ({...s, pid: s.pid + 100})));
     reopened.env.XDG_CONFIG_HOME = io.env.XDG_CONFIG_HOME;
     assert.equal(await cli(reopened).run('pause', 'MAIN', '--no-wait'), 0);
@@ -269,4 +263,71 @@ test('the close step tells the main to run it in the background and never cut it
     const pause = openPause(io);
     assert.match(pause.deliveryText(A, pause.readRequest(), 'rewake'),
         /start it in the background and wait for its exit, never\s+cut it short/);
+});
+
+test('--children-of: a resume that replaces the pause mid-wait is exit 3, even with every child SAFE', async (t) => {
+    const io = cascadeWorld(t);
+    const c = cli(io);
+    await c.run('pause', '--all', '--no-wait');
+    const pause = openPause(io);
+    const req = pause.readRequest();
+    let step = 0;
+    io.sleep = async () => {
+        io.tick(1000);
+        if (step++ === 0) {
+            pause.report({sessionId: B, requestId: req.id, verdict: 'SAFE'});
+            // the user clicks Resume all while the main is waiting
+            pause.sendRequest({kind: 'resume', rows: pause.registry.liveSessions(), from: 'gnome'});
+        }
+    };
+    c.reset();
+    assert.equal(await c.run('pause-status', '--children-of', A, '--wait', '--json'), 3);
+    assert.equal(JSON.parse(c.out()).summary.ok, false);
+});
+
+test('--children-of: a main reached late keeps its deadline from the send, not from now', async (t) => {
+    const io = cascadeWorld(t);
+    const c = cli(io);
+    await c.run('pause', '--all', '--no-wait');
+    const sentAt = openPause(io).readRequest().at;
+    io.tick(300_000); // the main was mid-tool-call for 5 minutes
+    let slept = 0;
+    io.sleep = async () => {
+        slept++;
+        io.tick(1000);
+    };
+    assert.equal(await c.run('pause-status', '--children-of', A, '--wait'), 3);
+    // two levels below MAIN: 360 s from the send, so 60 s left, and one
+    // base (180 s) before the pause's own 540 s for MAIN to answer
+    assert.ok(slept >= 60 && slept <= 61, `slept ${slept}`);
+    assert.ok(io.nowMs() - sentAt < 540_000 - 180_000 + 1000);
+});
+
+test('no closeChildrenCommand: nothing cascades (a child nobody closes is never nested)', async (t) => {
+    const io = cascadeWorld(t);
+    const cfg = JSON.parse(fs.readFileSync(childrenConfigPath(io), 'utf8'));
+    fs.writeFileSync(childrenConfigPath(io), JSON.stringify({registryDir: cfg.registryDir}));
+    assert.deepEqual(readOpeners(io), {});
+    assert.equal(await cli(io).run('pause', 'MAIN', '--no-wait'), 0);
+    assert.deepEqual(request(io).targets, [A]);
+});
+
+test('a registry over 512 records stops the pause with a named error, never a partial cascade', async (t) => {
+    const io = cascadeWorld(t);
+    const {registryDir} = readChildrenConfig(io);
+    for (let i = 0; i < 512; i++) fs.writeFileSync(path.join(registryDir, `x${i}.json`), '{}');
+    assert.throws(() => readOpeners(io), /holds 516 records, over 512/);
+    await assert.rejects(cli(io).run('pause', 'MAIN', '--no-wait'), /over 512/);
+    assert.equal(fs.existsSync(path.join(pauseDir(io), 'request.json')), false, 'nothing was sent');
+});
+
+test('pauseCascade never nests below the depth cap: a deeper session becomes a main', () => {
+    const ids = Array.from({length: 11}, (_, i) => `ee${String(i).padStart(2, '0')}0000-0000-4000-8000-000000000000`);
+    const live = ids.map((id, i) => row(id, 100 + i));
+    const openers = Object.fromEntries(ids.slice(1).map((id, i) => [id, ids[i]]));
+    const out = pauseCascade([live[0]], live, openers);
+    assert.equal(out.length, 11);
+    assert.deepEqual(out.map((r) => r.depth), [0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1]);
+    assert.equal(out[9].parent, null);
+    assert.ok(out.every((r) => r.depth <= 8));
 });

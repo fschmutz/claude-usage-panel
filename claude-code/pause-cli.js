@@ -166,12 +166,15 @@ function printTable(out, {request, rows, summary}) {
   for (const r of rows) out(`  ${shown(r).padEnd(w)}  ${r.sessionId.slice(0, 8)}  ${r.label}\n`);
 }
 
-/** Poll the request until every row is terminal or `seconds` pass,
- *  printing each row whose state moved (text mode). */
-async function follow(pause, request, seconds, io, {json, out}) {
+/** Poll the request until every row (of `only(rows)`, when given) is
+ *  terminal or `seconds` pass (or the absolute `deadline`, epoch ms),
+ *  printing each row whose state moved (text mode). A request a newer one
+ *  replaced comes back marked `superseded`. */
+async function follow(pause, request, seconds, io, {json, out, deadline = null, only = null}) {
   const now = () => nowOf(io);
   const sleep = io.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-  const deadline = now() + seconds * 1000;
+  const until = deadline ?? now() + seconds * 1000;
+  const keep = (st) => (only ? only(st.rows) : st.rows);
   const seen = new Map();
   for (;;) {
     // A newer request (a panel click, another claudectl) replaced this one:
@@ -184,13 +187,13 @@ async function follow(pause, request, seconds, io, {json, out}) {
     }
     const st = pause.status(request);
     if (!json) {
-      for (const r of st.rows) {
+      for (const r of keep(st)) {
         if (seen.get(r.sessionId) === r.label) continue;
         seen.set(r.sessionId, r.label);
         out(`  ${'  '.repeat(r.depth ?? 0)}${r.name}: ${r.label}\n`);
       }
     }
-    if (st.summary.done || now() >= deadline) return st;
+    if (keep(st).every((r) => r.terminal) || now() >= until) return st;
     await sleep(1000);
   }
 }
@@ -290,9 +293,10 @@ async function pauseCmd(pause, args, opts, io, out) {
   const others = live.filter((r) => r.pid !== self);
   const rows = pauseCascade(pick(live, args, {all: Boolean(opts.all), self}), others, readOpeners(io));
   if (!rows.length) throw new Error('no running Claude Code session to pause');
-  const wait = waitSeconds(opts);
-  const st = await sendAndFollow(pause, 'pause', rows, opts, io, out, who, {printJson: !wait});
-  if (!wait) return 0;
+  // only whether it follows: the wait itself is scaled once the request exists
+  const following = waitSeconds(opts) > 0;
+  const st = await sendAndFollow(pause, 'pause', rows, opts, io, out, who, {printJson: !following});
+  if (!following) return 0;
   if (st.superseded) {
     if (opts.json) out(`${JSON.stringify(st, null, 2)}\n`);
     return EXIT_SUPERSEDED;
@@ -443,23 +447,23 @@ async function childrenCmd(pause, opts, io, out) {
   const parent = opts['children-of'];
   if (!isPauseSessionId(parent)) throw new Error('--children-of takes a session id');
   const request = pause.readRequest();
-  const pick = (st) => pauseChildRows(st.rows, parent);
+  const children = (rows) => pauseChildRows(rows, parent);
   let st = request ? pause.status(request) : null;
-  if (request && request.kind === 'pause' && pick(st).length) {
-    // follows only on --wait (bare: the scaled wait for the levels below)
-    const seconds = opts.wait === undefined ? 0 : waitSeconds(opts, request, parent);
-    const sleep = io.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
-    const deadline = nowOf(io) + seconds * 1000;
-    while (!pick(st).every((r) => r.terminal) && nowOf(io) < deadline && pause.readRequest()?.id === request.id) {
-      await sleep(1000);
-      st = pause.status(request);
-    }
+  if (request && request.kind === 'pause' && children(st.rows).length && opts.wait !== undefined) {
+    // --wait=S: S seconds from now. Bare --wait: the scaled wait below ID,
+    // counted from when the request was SENT (as the requester's own wait
+    // is), so a main reached late still keeps one base for its own answer.
+    const deadline = typeof opts.wait === 'string' ? null : request.at + waitSeconds(opts, request, parent) * 1000;
+    st = await follow(pause, request, waitSeconds(opts, request, parent), io, {json: true, out, deadline, only: children});
   }
-  const rows = request?.kind === 'pause' && st ? pick(st) : [];
+  const rows = request?.kind === 'pause' && st ? children(st.rows) : [];
   const summary = pauseSummary(rows, 'pause');
   // fail closed: "no children" is proven only by a pause that names ID; no
   // request, a resume, or one that replaced it (a click meanwhile) is exit 3
-  const named = request?.kind === 'pause' && (request.targets === 'all' || request.targets.includes(parent));
+  // re-read after the wait: a resume or a click that replaced the pause
+  // meanwhile means these children must not be closed
+  const named = request?.kind === 'pause' && !st?.superseded && pause.readRequest()?.id === request.id &&
+    (request.targets === 'all' || request.targets.includes(parent));
   const ok = named && rows.every((r) => r.state === 'safe');
   if (opts.json) {
     out(`${JSON.stringify({
