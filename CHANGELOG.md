@@ -32,6 +32,13 @@ semantic versioning.
   level of children, and the terminal and both panels draw children indented
   under their main. No config: pause works as before.
 
+### Fixed
+
+- `install.sh` no longer doubles a hook or the status line the user put
+  behind a wrapper (`node-hook.sh '<script>'`): a command that runs our
+  script is ours whatever launches it, an update keeps the launcher and the
+  user's own keys (`async`), and drops a second copy of ours in one event.
+
 ## [3.13.0] - 2026-12-02
 
 ### Added

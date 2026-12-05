@@ -152,3 +152,41 @@ test('hooks-edit pause: replaces an outdated entry of ours in place and drops it
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /usage/);
 });
+
+test('hooks-edit: a wrapped hook of ours is ours - no bare copy, launcher and async kept, duplicates dropped', (t) => {
+    const home = stubbedHome(t, {prefix: 'cup-hook-wrap-'});
+    const file = path.join(home, 'settings.json');
+    const wrap = '/h/.claude/hooks/node-hook.sh';
+    const pause = 'node "/t/pause-hook.js"';
+    const waiting = 'node "/t/waiting-hook.js"';
+    fs.writeFileSync(file, JSON.stringify({hooks: {
+        Stop: [
+            {hooks: [{type: 'command', command: `${wrap} '/t/pause-hook.js' wait`, asyncRewake: true, timeout: 5}]},
+            {hooks: [{type: 'command', command: `${pause} wait`, asyncRewake: true, timeout: 86400}]},
+            {hooks: [{type: 'command', command: `${wrap} "/t/waiting-hook.js"`}]},
+        ],
+        PreToolUse: [{matcher: '*', hooks: [{type: 'command', command: `${wrap} "/t/waiting-hook.js"`, async: true}]}],
+        UserPromptSubmit: [{hooks: [{type: 'command', command: 'node "/t/waiting-hook.js.bak"'}]}],
+    }}));
+    const edit = (...args) => spawnSync(process.execPath, [EDIT, ...args], {encoding: 'utf8'});
+    for (let i = 0; i < 2; i++) {
+        assert.equal(edit('add', file, pause, 'pause').status, 0);
+        assert.equal(edit('add', file, waiting).status, 0);
+    }
+    const {hooks} = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const cmds = (event) => hooks[event].flatMap((g) => g.hooks.map((h) => h.command));
+    assert.deepEqual(cmds('Stop'), [`${wrap} "/t/pause-hook.js" wait`, `${wrap} "/t/waiting-hook.js"`]);
+    assert.equal(hooks.Stop[0].hooks[0].timeout, 86400, 'the set still updates its timeout');
+    const waitPre = hooks.PreToolUse.flatMap((g) => g.hooks).filter((h) => h.command.includes('waiting'));
+    assert.deepEqual(waitPre, [{type: 'command', command: `${wrap} "/t/waiting-hook.js"`, async: true}]);
+    assert.ok(cmds('UserPromptSubmit').includes('node "/t/waiting-hook.js.bak"'), 'another script is not ours');
+    assert.ok(cmds('UserPromptSubmit').includes(waiting));
+    assert.equal(cmds('PreToolUse').filter((c) => c.includes('waiting-hook')).length, 1, 'no bare copy beside a wrapped one');
+
+    // the status line: the wrapper stays, our arguments change
+    fs.writeFileSync(file, JSON.stringify({statusLine: {type: 'command', command: `${wrap} '/t/statusline.js' --segments=limits --tokens=all`}}));
+    assert.equal(edit('launcher', file, "node '/t/statusline.js' --segments=context --tokens=fresh").stdout.trim(),
+        `${wrap} '/t/statusline.js' --segments=context --tokens=fresh`);
+    fs.writeFileSync(file, JSON.stringify({statusLine: {type: 'command', command: 'my-own-line'}}));
+    assert.equal(edit('launcher', file, "node '/t/statusline.js'").stdout.trim(), "node '/t/statusline.js'");
+});

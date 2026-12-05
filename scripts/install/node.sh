@@ -161,6 +161,11 @@ install_statusline() {
     fi
     local command
     command="node $(_sh_word "$dest") --segments=$SL_SEGMENTS --tokens=$SL_TOKENS"
+    # A wrapper the user put in front of ours (node-hook.sh '<statusline.js>')
+    # stays: only the script's arguments are ours to set.
+    if [ -f "$CLAUDE_SETTINGS" ]; then
+        command="$(node "$ROOT/scripts/install/hooks-edit.mjs" launcher "$CLAUDE_SETTINGS" "$command")"
+    fi
 
     if $DRY; then
         echo "  would: merge statusLine → $command into $CLAUDE_SETTINGS"

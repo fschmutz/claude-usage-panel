@@ -8,11 +8,19 @@
 // SET is `waiting` (default: the waiting-hook.js command on every event of
 // WAITING_HOOK_EVENTS) or `pause` (pause-hook.js: `COMMAND wait` on
 // SessionStart / Stop as asyncRewake, `COMMAND pretool` on PreToolUse, from
-// lib/pure/pause.js pauseHookEntries). A hook is ours when its command is
-// COMMAND or starts with `COMMAND `. add replaces ours in place (a changed
-// timeout reaches an update), drops ours from events the set no longer
-// uses, and never injects into a group the user wrote; remove drops ours
-// from every event.
+// lib/pure/pause.js pauseHookEntries). A hook is ours when it runs COMMAND's
+// script with COMMAND's arguments, whatever launches it: `node "<script>"`
+// and a wrapper the user put in front (`node-hook.sh '<script>'`) are one
+// hook. add replaces ours in place, keeping the user's launcher and keys our
+// sets never write (`async`), so a changed timeout reaches an update and a
+// wrapped hook is never doubled by a bare one; a second copy of ours in one
+// event goes. It drops ours from events the set no longer uses and never
+// injects into a group the user wrote; remove drops ours from every event.
+//
+//   hooks-edit.mjs launcher FILE COMMAND
+//
+// prints the statusLine command to install: COMMAND, with the launcher of
+// the one in FILE when that one runs COMMAND's script.
 
 import {JsonFileError, loadObject, saveObject} from '../lib/json-file.mjs';
 
@@ -28,8 +36,8 @@ function fail(msg) {
   process.exit(1);
 }
 
-if ((op !== 'add' && op !== 'remove') || !file || !command || !['waiting', 'pause'].includes(set))
-  fail('usage: hooks-edit.mjs add|remove FILE COMMAND [waiting|pause]');
+if (!['add', 'remove', 'launcher'].includes(op) || !file || !command || !['waiting', 'pause'].includes(set))
+  fail('usage: hooks-edit.mjs add|remove FILE COMMAND [waiting|pause] | launcher FILE COMMAND');
 
 const ENTRIES = set === 'pause' ? pauseHookEntries(command)
   : WAITING_HOOK_EVENTS.map((event) => ({event, hook: {type: 'command', command}}));
@@ -53,10 +61,43 @@ function save(obj) {
   }
 }
 
-function ours(entry) {
-  const cmd = String(entry?.command ?? '');
-  return entry?.type === 'command' && (cmd === command || cmd.startsWith(`${command} `));
+/** `<launcher> <script> <rest>`: the first word as written, the second
+ *  unquoted ('...' or "..."), and what follows it. Null under two words. */
+function parts(cmd) {
+  const word = /\s*(?:'([^']*)'|"([^"]*)"|(\S+))/y;
+  const first = word.exec(cmd);
+  if (!first) return null;
+  const second = word.exec(cmd);
+  if (!second) return null;
+  return {launcher: first[0].trim(), script: second[1] ?? second[2] ?? second[3], rest: cmd.slice(word.lastIndex).trim()};
 }
+
+const OURS = parts(command);
+
+/** Runs COMMAND's script with COMMAND's arguments, then maybe more; with
+ *  `anyArgs`, the script alone decides (the status line's flags change). */
+function sameScript(cmd, {anyArgs = false} = {}) {
+  if (cmd === command || cmd.startsWith(`${command} `)) return true;
+  const p = parts(cmd);
+  if (!p || !OURS || p.script !== OURS.script) return false;
+  return anyArgs || !OURS.rest || p.rest === OURS.rest || p.rest.startsWith(`${OURS.rest} `);
+}
+
+/** `cmd` (one of ours, COMMAND or COMMAND + args) behind `existing`'s launcher. */
+function keepLauncher(existing, cmd) {
+  const was = parts(existing);
+  const now = parts(cmd);
+  if (!was || !now || was.launcher === now.launcher) return cmd;
+  return cmd.replace(now.launcher, was.launcher);
+}
+
+function ours(entry) {
+  return entry?.type === 'command' && sameScript(String(entry?.command ?? ''));
+}
+
+// Keys a set writes: an update sets them as the set says, dropping one it no
+// longer uses. Any other key on our hook is the user's (`async`) and stays.
+const SET_KEYS = ['type', 'command', 'timeout', 'asyncRewake'];
 
 const isGroup = (g) => g && typeof g === 'object' && Array.isArray(g.hooks);
 
@@ -90,10 +131,14 @@ function add(obj) {
     let has = false;
     for (const g of groups) {
       if (!isGroup(g)) continue;
-      g.hooks = g.hooks.map((h) => {
-        if (!ours(h)) return h;
+      g.hooks = g.hooks.flatMap((h) => {
+        // one entry of the set per event: the first of ours becomes it, a
+        // second copy (a bare one beside a wrapped one) goes
+        if (!ours(h)) return [h];
+        if (has) return [];
         has = true;
-        return {...hook};
+        const mine = Object.fromEntries(Object.entries(h).filter(([k]) => !SET_KEYS.includes(k)));
+        return [{...mine, ...hook, command: keepLauncher(String(h.command), hook.command)}];
       });
     }
     if (!has)
@@ -112,8 +157,13 @@ function remove(obj) {
 }
 
 const obj = load();
-if (op === 'add')
-  add(obj);
-else
-  remove(obj);
-save(obj);
+if (op === 'launcher') {
+  const current = obj.statusLine?.command;
+  process.stdout.write(`${typeof current === 'string' && sameScript(current, {anyArgs: true}) ? keepLauncher(current, command) : command}\n`);
+} else {
+  if (op === 'add')
+    add(obj);
+  else
+    remove(obj);
+  save(obj);
+}
