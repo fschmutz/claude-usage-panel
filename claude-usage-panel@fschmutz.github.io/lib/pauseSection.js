@@ -76,6 +76,15 @@ export function pauseSummaryText(request, summary) {
     return parts.join(' · ');
 }
 
+/** The pause buttons' hover titles, shared with the board's copies. */
+export function pauseTips() {
+    return {
+        all: _('Save every open session as a snapshot, then ask each running one to pause'),
+        resume: _('Running sessions get the resume protocol; closed ones with a checkpoint reopen in a terminal'),
+        one: _('Save every open session as a snapshot, then ask this one to pause'),
+    };
+}
+
 export class PauseController {
     /**
      * @param {object} deps
@@ -105,8 +114,8 @@ export class PauseController {
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         }));
-        this._pauseAll = this._actionButton(_('Pause all'), _('Ask every running Claude Code session to pause; once all answer, they are saved as a snapshot'), () => this.act('pause-all'));
-        this._resumeAll = this._actionButton(_('Resume all'), _('Running sessions get the resume protocol; closed ones with a checkpoint reopen in a terminal'), () => this.act('resume-all'));
+        this._pauseAll = this._actionButton(_('Pause all'), pauseTips().all, () => this.act('pause-all'));
+        this._resumeAll = this._actionButton(_('Resume all'), pauseTips().resume, () => this.act('resume-all'));
         head.add_child(this._pauseAll);
         head.add_child(this._resumeAll);
         this._summary = new St.Label({text: '', style_class: 'cu-session-meta'});
@@ -193,7 +202,7 @@ export class PauseController {
                 })));
             }
             if (row.pid !== null) {
-                const button = this._actionButton(_('Pause'), _('Ask this session to pause and answer SAFE or NOT SAFE'), () => this.act('pause-one', row));
+                const button = this._actionButton(_('Pause'), pauseTips().one, () => this.act('pause-one', row));
                 button.reactive = !this._busy;
                 line.add_child(button);
             }

@@ -135,7 +135,7 @@ export class SessionsController {
                 can_focus: true,
                 child: row,
             });
-            addTooltip(button, `${_('Resume this session in a terminal')}: ${session.cwd}`);
+            addTooltip(button, `${_('Resume this session in a terminal')}: ${session.label} · ${session.cwd}`);
             button.connect('clicked', () => this.open(session));
             this._rows.add_child(button);
         }

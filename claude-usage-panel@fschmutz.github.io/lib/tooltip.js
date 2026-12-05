@@ -12,6 +12,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const GAP = 6;
 
 let tip = null;
+/** The button the label is showing for: only its own destroy hides it. */
+let owner = null;
 
 function label() {
     if (!tip) {
@@ -25,6 +27,7 @@ function show(actor, text) {
     if (!text || !actor.get_stage())
         return;
     const t = label();
+    owner = actor;
     t.text = text;
     t.show();
     const [x, y] = actor.get_transformed_position();
@@ -43,6 +46,7 @@ function show(actor, text) {
 /** Hide the shared label, whichever button was showing it. */
 export function hideTooltip() {
     tip?.hide();
+    owner = null;
 }
 
 /**
@@ -53,8 +57,9 @@ export function hideTooltip() {
 export function addTooltip(actor, text) {
     actor.accessible_name = text;
     actor.connect('notify::hover',
-        () => (actor.hover ? show(actor, actor.accessible_name) : hideTooltip()));
-    actor.connect('destroy', () => hideTooltip());
+        () => (actor.hover ? show(actor, actor.accessible_name) : owner === actor && hideTooltip()));
+    // a re-render destroys rows: never hide the title of one still hovered
+    actor.connect('destroy', () => owner === actor && hideTooltip());
 }
 
 /** Change a button's title - the toggle's says which state it is in. */
@@ -68,4 +73,5 @@ export function setTooltip(actor, text) {
 export function destroyTooltip() {
     tip?.destroy();
     tip = null;
+    owner = null;
 }

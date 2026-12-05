@@ -61,14 +61,10 @@ struct SessionBoardView: View {
                 if pause.enabled {
                     Button("Pause all") { pause.pauseAll() }
                         .disabled(!pause.canAct || b.counts.live == 0)
-                        .help(
-                            "Ask every running Claude Code session to pause; once all answer, "
-                                + "they are saved as a snapshot")
+                        .help(PauseState.pauseAllHelp)
                     Button("Resume all") { pause.resumeAll() }
                         .disabled(!pause.canAct)
-                        .help(
-                            "Running sessions get the resume protocol; closed ones with a "
-                                + "checkpoint reopen in a terminal")
+                        .help(PauseState.resumeAllHelp)
                 }
             }
             .font(.system(size: 11))
@@ -163,7 +159,7 @@ struct SessionBoardView: View {
                 Button("Pause") { pause.pause(sessionId: row.sessionId) }
                     .font(.system(size: 11))
                     .disabled(!pause.canAct)
-                    .help("Ask this session to pause and answer SAFE or NOT SAFE")
+                    .help(PauseState.pauseOneHelp)
             }
         }
     }

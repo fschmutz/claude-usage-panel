@@ -98,7 +98,7 @@ export class WaitingController {
                 can_focus: true,
                 child: line,
             });
-            addTooltip(button, `${_('Raise this session in its terminal')}: ${row.cwd}`);
+            addTooltip(button, `${_('Raise this session in its terminal')}: ${row.name} · ${row.cwd}`);
             button.connect('clicked', () => this._focus(row));
             this._rows.add_child(button);
         }

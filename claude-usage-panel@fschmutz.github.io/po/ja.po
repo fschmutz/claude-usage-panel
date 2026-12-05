@@ -327,29 +327,13 @@ msgstr "実行中"
 msgid "Sessions"
 msgstr "セッション"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
+#: lib/boardSection.js:69 lib/pauseSection.js:117
 msgid "Pause all"
 msgstr "すべて一時停止"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
-msgid ""
-"Ask every running Claude Code session to pause; once all answer, they are "
-"saved as a snapshot"
-msgstr ""
-"実行中のすべての Claude Code セッションに一時停止を依頼し、全員が応答したらス"
-"ナップショットとして保存する"
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
+#: lib/boardSection.js:70 lib/pauseSection.js:118
 msgid "Resume all"
 msgstr "すべて再開"
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
-msgid ""
-"Running sessions get the resume protocol; closed ones with a checkpoint "
-"reopen in a terminal"
-msgstr ""
-"実行中のセッションには再開プロトコルが送られ、チェックポイントのある閉じた"
-"セッションはターミナルで再度開かれる"
 
 #: lib/boardSection.js:116
 msgid "est., still indexing"
@@ -419,13 +403,9 @@ msgstr "このセッションをターミナルで前面に出す"
 msgid "Resume this session in a terminal"
 msgstr "このセッションをターミナルで再開する"
 
-#: lib/boardSection.js:206 lib/pauseSection.js:196
+#: lib/boardSection.js:206 lib/pauseSection.js:205
 msgid "Pause"
 msgstr "一時停止"
-
-#: lib/boardSection.js:206 lib/pauseSection.js:196
-msgid "Ask this session to pause and answer SAFE or NOT SAFE"
-msgstr "このセッションに一時停止を依頼し、SAFE または NOT SAFE で応答させる"
 
 #: lib/boardSection.js:223
 msgid "Install claudectl (./install.sh cli) to jump to a session."
@@ -654,22 +634,43 @@ msgstr "%d 件が安全ではない"
 msgid "%d in progress"
 msgstr "%d 件処理中"
 
-#: lib/pauseSection.js:103
+#: lib/pauseSection.js:82
+msgid ""
+"Save every open session as a snapshot, then ask each running one to pause"
+msgstr ""
+"開いているすべてのセッションをスナップショットとして保存し、実行中の各セッ"
+"ションに一時停止を依頼する"
+
+#: lib/pauseSection.js:83
+msgid ""
+"Running sessions get the resume protocol; closed ones with a checkpoint "
+"reopen in a terminal"
+msgstr ""
+"実行中のセッションには再開プロトコルが送られ、チェックポイントのある閉じた"
+"セッションはターミナルで再度開かれる"
+
+#: lib/pauseSection.js:84
+msgid "Save every open session as a snapshot, then ask this one to pause"
+msgstr ""
+"開いているすべてのセッションをスナップショットとして保存し、このセッションに"
+"一時停止を依頼する"
+
+#: lib/pauseSection.js:112
 msgid "Pause / resume"
 msgstr "一時停止 / 再開"
 
-#: lib/pauseSection.js:217
+#: lib/pauseSection.js:226
 msgid ""
 "Install claudectl and the pause hooks (./install.sh pause) to pause sessions."
 msgstr ""
 "セッションを一時停止するには claudectl と一時停止フック (./install.sh pause) "
 "をインストールしてください。"
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not resume the sessions"
 msgstr "セッションを再開できませんでした"
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not pause the sessions"
 msgstr "セッションを一時停止できませんでした"
 

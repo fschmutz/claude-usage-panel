@@ -14,14 +14,10 @@ struct PauseSectionView: View {
                 Spacer()
                 Button("Pause all") { pause.pauseAll() }
                     .disabled(!pause.canAct || !pause.rows.contains(where: \.live))
-                    .help(
-                        "Ask every running Claude Code session to pause; once all answer, "
-                            + "they are saved as a snapshot")
+                    .help(PauseState.pauseAllHelp)
                 Button("Resume all") { pause.resumeAll() }
                     .disabled(!pause.canAct)
-                    .help(
-                        "Running sessions get the resume protocol; closed ones with a "
-                            + "checkpoint reopen in a terminal")
+                    .help(PauseState.resumeAllHelp)
             }
             .font(.system(size: 11))
             if let line = pause.summaryLine {
@@ -42,7 +38,7 @@ struct PauseSectionView: View {
                         Button("Pause") { pause.pause(row) }
                             .font(.system(size: 11))
                             .disabled(!pause.canAct)
-                            .help("Ask this session to pause and answer SAFE or NOT SAFE")
+                            .help(PauseState.pauseOneHelp)
                     }
                 }
                 // a child session sits under the main that opened it

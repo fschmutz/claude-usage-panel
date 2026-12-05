@@ -323,24 +323,12 @@ msgstr ""
 msgid "Sessions"
 msgstr ""
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
+#: lib/boardSection.js:69 lib/pauseSection.js:117
 msgid "Pause all"
 msgstr ""
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
-msgid ""
-"Ask every running Claude Code session to pause; once all answer, they are "
-"saved as a snapshot"
-msgstr ""
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
+#: lib/boardSection.js:70 lib/pauseSection.js:118
 msgid "Resume all"
-msgstr ""
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
-msgid ""
-"Running sessions get the resume protocol; closed ones with a checkpoint "
-"reopen in a terminal"
 msgstr ""
 
 #: lib/boardSection.js:116
@@ -411,12 +399,8 @@ msgstr ""
 msgid "Resume this session in a terminal"
 msgstr ""
 
-#: lib/boardSection.js:206 lib/pauseSection.js:196
+#: lib/boardSection.js:206 lib/pauseSection.js:205
 msgid "Pause"
-msgstr ""
-
-#: lib/boardSection.js:206 lib/pauseSection.js:196
-msgid "Ask this session to pause and answer SAFE or NOT SAFE"
 msgstr ""
 
 #: lib/boardSection.js:223
@@ -639,20 +623,35 @@ msgstr ""
 msgid "%d in progress"
 msgstr ""
 
-#: lib/pauseSection.js:103
+#: lib/pauseSection.js:82
+msgid ""
+"Save every open session as a snapshot, then ask each running one to pause"
+msgstr ""
+
+#: lib/pauseSection.js:83
+msgid ""
+"Running sessions get the resume protocol; closed ones with a checkpoint "
+"reopen in a terminal"
+msgstr ""
+
+#: lib/pauseSection.js:84
+msgid "Save every open session as a snapshot, then ask this one to pause"
+msgstr ""
+
+#: lib/pauseSection.js:112
 msgid "Pause / resume"
 msgstr ""
 
-#: lib/pauseSection.js:217
+#: lib/pauseSection.js:226
 msgid ""
 "Install claudectl and the pause hooks (./install.sh pause) to pause sessions."
 msgstr ""
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not resume the sessions"
 msgstr ""
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not pause the sessions"
 msgstr ""
 

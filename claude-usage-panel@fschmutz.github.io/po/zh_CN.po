@@ -321,25 +321,13 @@ msgstr "运行中"
 msgid "Sessions"
 msgstr "会话"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
+#: lib/boardSection.js:69 lib/pauseSection.js:117
 msgid "Pause all"
 msgstr "全部暂停"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
-msgid ""
-"Ask every running Claude Code session to pause; once all answer, they are "
-"saved as a snapshot"
-msgstr "请求每个运行中的 Claude Code 会话暂停；全部回复后，将它们保存为快照"
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
+#: lib/boardSection.js:70 lib/pauseSection.js:118
 msgid "Resume all"
 msgstr "全部恢复"
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
-msgid ""
-"Running sessions get the resume protocol; closed ones with a checkpoint "
-"reopen in a terminal"
-msgstr "运行中的会话收到恢复协议；带检查点的已关闭会话会在终端中重新打开"
 
 #: lib/boardSection.js:116
 msgid "est., still indexing"
@@ -409,13 +397,9 @@ msgstr "在其终端中将此会话置于前台"
 msgid "Resume this session in a terminal"
 msgstr "在终端中恢复此会话"
 
-#: lib/boardSection.js:206 lib/pauseSection.js:196
+#: lib/boardSection.js:206 lib/pauseSection.js:205
 msgid "Pause"
 msgstr "暂停"
-
-#: lib/boardSection.js:206 lib/pauseSection.js:196
-msgid "Ask this session to pause and answer SAFE or NOT SAFE"
-msgstr "请求此会话暂停并回复 SAFE 或 NOT SAFE"
 
 #: lib/boardSection.js:223
 msgid "Install claudectl (./install.sh cli) to jump to a session."
@@ -635,20 +619,35 @@ msgstr "%d 个不安全"
 msgid "%d in progress"
 msgstr "%d 个进行中"
 
-#: lib/pauseSection.js:103
+#: lib/pauseSection.js:82
+msgid ""
+"Save every open session as a snapshot, then ask each running one to pause"
+msgstr "将所有打开的会话保存为快照，然后请求每个运行中的会话暂停"
+
+#: lib/pauseSection.js:83
+msgid ""
+"Running sessions get the resume protocol; closed ones with a checkpoint "
+"reopen in a terminal"
+msgstr "运行中的会话收到恢复协议；带检查点的已关闭会话会在终端中重新打开"
+
+#: lib/pauseSection.js:84
+msgid "Save every open session as a snapshot, then ask this one to pause"
+msgstr "将所有打开的会话保存为快照，然后请求此会话暂停"
+
+#: lib/pauseSection.js:112
 msgid "Pause / resume"
 msgstr "暂停 / 恢复"
 
-#: lib/pauseSection.js:217
+#: lib/pauseSection.js:226
 msgid ""
 "Install claudectl and the pause hooks (./install.sh pause) to pause sessions."
 msgstr "安装 claudectl 和暂停钩子（./install.sh pause）后即可暂停会话。"
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not resume the sessions"
 msgstr "无法恢复会话"
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not pause the sessions"
 msgstr "无法暂停会话"
 

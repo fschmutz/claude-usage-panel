@@ -11,7 +11,7 @@ import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {pauseStateText, pauseSummaryText} from './pauseSection.js';
+import {pauseStateText, pauseSummaryText, pauseTips} from './pauseSection.js';
 import {runClaudectl} from './claudectl.js';
 import {
     BOARD_TABS, boardDefaultTab, boardMetaParts, boardTab, boardVisible, compactTokens, sessionBoard,
@@ -66,8 +66,8 @@ export class BoardController {
         this._counts = new St.Label({
             text: '', style_class: 'cu-session-meta', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         head.add_child(this._counts);
-        this._pauseAll = this._button(_('Pause all'), _('Ask every running Claude Code session to pause; once all answer, they are saved as a snapshot'), () => this._pause('pause-all'));
-        this._resumeAll = this._button(_('Resume all'), _('Running sessions get the resume protocol; closed ones with a checkpoint reopen in a terminal'), () => this._pause('resume-all'));
+        this._pauseAll = this._button(_('Pause all'), pauseTips().all, () => this._pause('pause-all'));
+        this._resumeAll = this._button(_('Resume all'), pauseTips().resume, () => this._pause('resume-all'));
         head.add_child(this._pauseAll);
         head.add_child(this._resumeAll);
         this._tabs = new St.BoxLayout({style_class: 'cu-board-tabs'});
@@ -194,16 +194,16 @@ export class BoardController {
         })));
         const button = new St.Button({style_class: 'cu-session-btn', x_expand: true, can_focus: true, child: line});
         if (row.pid !== null)
-            addTooltip(button, `${_('Raise this session in its terminal')}: ${row.cwd}`);
+            addTooltip(button, `${_('Raise this session in its terminal')}: ${row.name} · ${row.cwd}`);
         else if (row.today)
-            addTooltip(button, `${_('Resume this session in a terminal')}: ${row.cwd}`);
+            addTooltip(button, `${_('Resume this session in a terminal')}: ${row.name} · ${row.cwd}`);
         button.connect('clicked', () => this._click(row));
         if (!pauseOn || row.pid === null)
             return button;
         // The Pause button sits beside the row, never inside its button.
         const box = new St.BoxLayout({style_class: 'cu-session-row', x_expand: true});
         box.add_child(button);
-        const pause = this._button(_('Pause'), _('Ask this session to pause and answer SAFE or NOT SAFE'), () => this._pause('pause-one', row));
+        const pause = this._button(_('Pause'), pauseTips().one, () => this._pause('pause-one', row));
         pause.reactive = !this._busy;
         box.add_child(pause);
         return box;

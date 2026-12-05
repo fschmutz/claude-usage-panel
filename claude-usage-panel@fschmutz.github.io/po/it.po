@@ -330,29 +330,13 @@ msgstr "in esecuzione"
 msgid "Sessions"
 msgstr "Sessioni"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
+#: lib/boardSection.js:69 lib/pauseSection.js:117
 msgid "Pause all"
 msgstr "Metti tutte in pausa"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:108
-msgid ""
-"Ask every running Claude Code session to pause; once all answer, they are "
-"saved as a snapshot"
-msgstr ""
-"Chiedere a ogni sessione di Claude Code attiva di mettersi in pausa; quando "
-"tutte rispondono, vengono salvate in un'istantanea"
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
+#: lib/boardSection.js:70 lib/pauseSection.js:118
 msgid "Resume all"
 msgstr "Riprendi tutte"
-
-#: lib/boardSection.js:70 lib/pauseSection.js:109
-msgid ""
-"Running sessions get the resume protocol; closed ones with a checkpoint "
-"reopen in a terminal"
-msgstr ""
-"Le sessioni attive ricevono il protocollo di ripresa; quelle chiuse con un "
-"checkpoint si riaprono in un terminale"
 
 #: lib/boardSection.js:116
 msgid "est., still indexing"
@@ -422,14 +406,9 @@ msgstr "Portare in primo piano questa sessione nel suo terminale"
 msgid "Resume this session in a terminal"
 msgstr "Riprendere questa sessione in un terminale"
 
-#: lib/boardSection.js:206 lib/pauseSection.js:196
+#: lib/boardSection.js:206 lib/pauseSection.js:205
 msgid "Pause"
 msgstr "Pausa"
-
-#: lib/boardSection.js:206 lib/pauseSection.js:196
-msgid "Ask this session to pause and answer SAFE or NOT SAFE"
-msgstr ""
-"Chiedere a questa sessione di mettersi in pausa e rispondere SAFE o NOT SAFE"
 
 #: lib/boardSection.js:223
 msgid "Install claudectl (./install.sh cli) to jump to a session."
@@ -656,22 +635,43 @@ msgstr "%d non sicure"
 msgid "%d in progress"
 msgstr "%d in corso"
 
-#: lib/pauseSection.js:103
+#: lib/pauseSection.js:82
+msgid ""
+"Save every open session as a snapshot, then ask each running one to pause"
+msgstr ""
+"Salvare tutte le sessioni aperte in un'istantanea, poi chiedere a ogni "
+"sessione attiva di mettersi in pausa"
+
+#: lib/pauseSection.js:83
+msgid ""
+"Running sessions get the resume protocol; closed ones with a checkpoint "
+"reopen in a terminal"
+msgstr ""
+"Le sessioni attive ricevono il protocollo di ripresa; quelle chiuse con un "
+"checkpoint si riaprono in un terminale"
+
+#: lib/pauseSection.js:84
+msgid "Save every open session as a snapshot, then ask this one to pause"
+msgstr ""
+"Salvare tutte le sessioni aperte in un'istantanea, poi chiedere a questa di "
+"mettersi in pausa"
+
+#: lib/pauseSection.js:112
 msgid "Pause / resume"
 msgstr "Pausa / ripresa"
 
-#: lib/pauseSection.js:217
+#: lib/pauseSection.js:226
 msgid ""
 "Install claudectl and the pause hooks (./install.sh pause) to pause sessions."
 msgstr ""
 "Installa claudectl e gli hook di pausa (./install.sh pause) per mettere in "
 "pausa le sessioni."
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not resume the sessions"
 msgstr "Impossibile riprendere le sessioni"
 
-#: lib/pauseSection.js:218
+#: lib/pauseSection.js:227
 msgid "Could not pause the sessions"
 msgstr "Impossibile mettere in pausa le sessioni"
 

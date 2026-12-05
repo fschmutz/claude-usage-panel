@@ -8,6 +8,15 @@ import Foundation
 /// ClaudeUsageCore.Pause. Every child runs off the main actor.
 @MainActor
 final class PauseState: ObservableObject {
+    /// The pause buttons' hover titles: the section and the board share them.
+    static let pauseAllHelp =
+        "Save every open session as a snapshot, then ask each running one to pause"
+    static let resumeAllHelp =
+        "Running sessions get the resume protocol; closed ones with a checkpoint "
+        + "reopen in a terminal"
+    static let pauseOneHelp =
+        "Save every open session as a snapshot, then ask this one to pause"
+
     /// Off by default, like the GNOME `pause-enabled`; with it off nothing is
     /// read and no child is spawned. `./install.sh pause` turns it on.
     @Published var enabled: Bool {
