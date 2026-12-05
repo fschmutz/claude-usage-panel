@@ -1,0 +1,23 @@
+# Review ownership. The last matching pattern wins, so order matters.
+# Ported from the house template; the branch ruleset does not require a
+# code-owner review, so this routes review requests and blocks nothing.
+
+# Default owner for everything in the repository.
+*                       @fschmutz
+
+# Repository configuration: workflows, ownership, and issue templates change the
+# rules everyone else works under, so they are reviewed separately.
+/.github/               @fschmutz
+/.github/workflows/     @fschmutz
+/.github/CODEOWNERS     @fschmutz
+
+# Security posture and licensing.
+/SECURITY.md            @fschmutz
+/LICENSE                @fschmutz
+
+# The contract every AI assistant works under.
+/AGENTS.md              @fschmutz
+/CLAUDE.md              @fschmutz
+
+# Hook configuration: relaxing it is a security decision.
+/.pre-commit-config.yaml @fschmutz
