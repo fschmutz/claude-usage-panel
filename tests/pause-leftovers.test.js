@@ -195,7 +195,7 @@ test('pause --wait: SAFE with a job still running asks again; the job gone after
     assert.equal(await c.run('pause', 'API', '--wait=30'), 0);
     assert.equal(asked.size, 2, 'asked once more');
     assert.match(c.out(), /double check: SAFE, yet still running:\n {2}API aaaa1111 \(open\): 1 job[\s\S]*asking those sessions again\npause \S+ sent to API/);
-    assert.match(c.out(), /double check: no session left a job running\n$/);
+    assert.match(c.out(), /double check: no session left a job running\nsessions saved in snapshot pause-\S+\n$/);
 });
 
 test('pause --wait: a job that survives the second ask fails the run; --json carries both rounds', async (t) => {
@@ -205,7 +205,7 @@ test('pause --wait: a job that survives the second ask fails the run; --json car
     const c = cli(io);
     assert.equal(await c.run('pause', 'API', '--wait=30'), 3);
     assert.equal(asked.size, 2, 'asked once more, never in a loop');
-    assert.match(c.out(), /double check: still running after the pause:\n {2}API aaaa1111 \(open\): 1 job[^\n]*\n {4}pid 40: \$ sleep 600\n$/);
+    assert.match(c.out(), /double check: still running after the pause:\n {2}API aaaa1111 \(open\): 1 job[^\n]*\n {4}pid 40: \$ sleep 600\nsessions saved in snapshot pause-\S+\n$/);
     const io2 = pauseWorld(t, [{pid: 11, name: 'API', id: A}]);
     addProc(io2, {pid: 40, ppid: 11, cmd: SNAP('sleep 600'), sid: A});
     safeEachTime(io2);
@@ -214,6 +214,7 @@ test('pause --wait: a job that survives the second ask fails the run; --json car
     const st = JSON.parse(d.out());
     assert.equal(st.summary.label, '1/1 safe');
     assert.equal(st.recheck.summary.label, '1/1 safe');
+    assert.match(st.snapshot, /^pause-/);
     assert.deepEqual(st.leftovers.map((s) => [s.sessionId, s.jobs.map((j) => j.pid)]), [[A, [40]]]);
 });
 
@@ -223,7 +224,7 @@ test('pause --wait with nothing left: one round, no second ask; --no-wait never 
     const c = cli(io);
     assert.equal(await c.run('pause', 'API', '--wait=30'), 0);
     assert.equal(asked.size, 1);
-    assert.match(c.out(), /double check: no session left a job running\n$/);
+    assert.match(c.out(), /double check: no session left a job running\nsessions saved in snapshot pause-\S+\n$/);
     const d = cli(io);
     assert.equal(await d.run('pause', 'API', '--no-wait'), 0);
     assert.doesNotMatch(d.out(), /double check/);
@@ -279,7 +280,7 @@ test('pause --wait: an unreadable process table fails the double check, never re
     const c = cli(io);
     assert.equal(await c.run('pause', 'API', '--wait=30'), 3);
     fs.readdirSync = real;
-    assert.match(c.out(), /API: SAFE[\s\S]*double check: could not read the process table \(EACCES: proc unreadable\): not proven clean\n$/);
+    assert.match(c.out(), /API: SAFE[\s\S]*double check: could not read the process table \(EACCES: proc unreadable\): not proven clean\nsessions saved in snapshot pause-\S+\n$/);
 });
 
 // The one check that the harness shape this rests on is real: run inside a

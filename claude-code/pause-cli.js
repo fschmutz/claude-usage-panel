@@ -15,7 +15,7 @@ import {readOpeners} from './children.js';
 import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pings.js';
 import {openPause} from './pause.js';
 import {nowOf} from './paths.js';
-import {describeLaunch, openTabs, resumePrompt} from './tabs.js';
+import {describeLaunch, openTabs, resumePrompt, stampLabel} from './tabs.js';
 
 export const PAUSE_COMMANDS = new Set(['pause', 'resume', 'report', 'pause-status', 'leftovers']);
 
@@ -55,7 +55,11 @@ Sessions another session opened (the opener links of
 it; the opener closes them once they answer, and the wait grows by its
 default per level of children.
 Each row follows the request: delivered, then SAFE or NOT SAFE with the
-session's reason. --wait takes its value only as --wait=S.`,
+session's reason. --wait takes its value only as --wait=S.
+Once every session answered (or the wait ran out), the paused sessions are
+saved as snapshot pause-<when it was sent>: \`claudectl session open\` and the
+panels' Reopen bring them back after a shutdown. Written once per request,
+from whichever end comes first: this wait, or the last session's report.`,
   resume: `${NEEDS_HOOKS} Every session paused and not resumed since, whichever
 request paused it: a running one gets the resume protocol, a closed one with
 a pending checkpoint is reopened in your terminal with it (--terminal=BIN
@@ -286,6 +290,30 @@ async function recheck(pause, rows, st, opts, io, out, who) {
   return {again, found: left, error: null, ok: !left.some((s) => pausedIds.has(s.sessionId))};
 }
 
+/** The snapshot a pause request ends in: `pause-<when it was sent>`. */
+export const pauseSnapshotLabel = (request) => `pause-${stampLabel(request.at)}`;
+
+/**
+ * Save the sessions a pause named as its snapshot, once per request: the
+ * first end (the last report, or the requester's wait) wins, so a later one
+ * never trades a session's window and tab for its bare cwd. A failure is
+ * printed, never fatal: the verdicts stand without it. Returns the label
+ * written, or null.
+ */
+function savePauseSnapshot(tabs, request, out) {
+  if (request?.kind !== 'pause' || !request.sessions.length) return null;
+  const label = pauseSnapshotLabel(request);
+  try {
+    if (tabs.snapshots().some((s) => s.label === label)) return null;
+    tabs.saveRows(label, request.sessions.map((s) => ({session_id: s.sessionId, name: s.name, cwd: s.cwd})));
+    out(`sessions saved in snapshot ${label}\n`);
+    return label;
+  } catch (e) {
+    out(`could not save snapshot ${label}: ${e.message}\n`);
+    return null;
+  }
+}
+
 async function pauseCmd(pause, args, opts, io, out) {
   const live = pause.registry.liveSessions();
   const self = opts['include-self'] ? null : pause.registry.selfPid(live);
@@ -302,8 +330,14 @@ async function pauseCmd(pause, args, opts, io, out) {
     return EXIT_SUPERSEDED;
   }
   const check = await recheck(pause, rows, st, opts, io, out, who);
+  // the original request names every paused session; the double check's
+  // second ask (check.again) only the ones that still had jobs
+  const current = pause.readRequest()?.id;
+  const ours = current === st.request.id || (check.again && current === check.again.request?.id);
+  const snapshot = check.again?.superseded || !ours ? null
+    : savePauseSnapshot(openTabs(io), st.request, opts.json ? () => {} : out);
   if (opts.json) {
-    out(`${JSON.stringify({...st, recheck: check.again, leftovers: check.found, leftoversError: check.error}, null, 2)}\n`);
+    out(`${JSON.stringify({...st, recheck: check.again, leftovers: check.found, leftoversError: check.error, snapshot}, null, 2)}\n`);
   }
   if (check.again?.superseded) return EXIT_SUPERSEDED;
   const answered = check.again ? pauseExitCode(check.again.summary) : 0;
@@ -432,6 +466,8 @@ function reportCmd(pause, opts, io, out) {
   const current = pause.readRequest();
   out(`recorded ${rec.verdict} for ${sessionId.slice(0, 8)} on request ${rec.requestId}\n`);
   if (current && current.id !== rec.requestId) out(`note: the current request is ${current.id}; this verdict answers an older one\n`);
+  // the last answer ends the pause: save its sessions while they are open
+  else if (current?.kind === 'pause' && pause.status(current).summary.done) savePauseSnapshot(openTabs(io), current, out);
   return 0;
 }
 

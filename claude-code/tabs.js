@@ -247,6 +247,19 @@ export function openTabs(io = {}) {
     return write(label ?? stampLabel(now()), captureLayout(live, io, {askApps: true}));
   }
 
+  /** A snapshot of `rows` ({session_id, name, cwd}): the running ones placed
+   *  in their window and tab, the ones that ended since kept by name and cwd
+   *  so `open` still reopens them. No AppleScript: it runs from a hook too. */
+  function saveRows(label, rows) {
+    const live = new Map(liveSessions().map((r) => [r.session_id, r]));
+    const running = rows.filter((r) => live.has(r.session_id)).map((r) => live.get(r.session_id));
+    const ended = rows.filter((r) => !live.has(r.session_id) && r.cwd)
+      .map(({session_id, name, cwd}) => ({session_id, name, cwd}));
+    const all = [...captureLayout(running, io), ...ended];
+    if (!all.length) throw new Error('no session to save');
+    return write(label, all);
+  }
+
   /** This boot's start, epoch ms, or null when it cannot be read: macOS
    *  `kern.boottime` (absolute path - a scheduler's PATH is minimal), Linux
    *  /proc/stat btime. The GNOME and macOS panels read the same values. */
@@ -376,6 +389,6 @@ export function openTabs(io = {}) {
   }
 
   return {
-    ...registry, blocker, snapshots, resolve, save, autosave, autosavePause, pauseAutosave, resumeAutosave, purge, plan, launch,
+    ...registry, blocker, snapshots, resolve, save, saveRows, autosave, autosavePause, pauseAutosave, resumeAutosave, purge, plan, launch,
   };
 }

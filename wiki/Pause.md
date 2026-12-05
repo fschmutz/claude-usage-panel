@@ -164,6 +164,25 @@ It is used three times:
 Linux reads `/proc`; macOS runs `ps` twice (with `-E` for the id only: no
 environment value is ever printed).
 
+## Snapshot at the end
+
+A pause ends by saving the sessions it named as a snapshot,
+`pause-<when it was sent>` (local time, `pause-2026-12-05_140312`), so
+`claudectl session open` or the panels' **Reopen** bring them back after a
+shutdown. The end is whichever comes first:
+
+- the last session's `claudectl session report` (every row final): this is
+  the end for a panel click, which runs `--no-wait`;
+- the end of `pause --wait` (all answered, or the wait ran out), after the
+  double check; `--json` carries it as `snapshot`.
+
+Written once per request: a later end never trades a session's window and
+tab for its bare cwd. A session that closed before the end (a child its
+opener closed) is kept by name and cwd. A resume, or a pause a newer request
+replaced, saves nothing. The `auto-` pruning never removes it; `session
+purge` does. A save that fails prints `could not save snapshot ...` and
+leaves the verdicts as they are.
+
 ## What a session receives
 
 The protocol asks the session to inventory everything it launched, stop it in
