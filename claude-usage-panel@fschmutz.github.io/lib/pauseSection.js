@@ -19,6 +19,7 @@ import {readPauseStatus} from './pause.js';
 import {runClaudectl} from './claudectl.js';
 import {formatClock, pauseWaitSeconds} from './pure.js';
 import {vbox, clipLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 // While a request is younger than the CLI's default `--wait` for it (pure
 // pauseWaitSeconds: 180 s, plus 180 s per level of child sessions) and not
@@ -104,8 +105,8 @@ export class PauseController {
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
         }));
-        this._pauseAll = this._actionButton(_('Pause all'), () => this.act('pause-all'));
-        this._resumeAll = this._actionButton(_('Resume all'), () => this.act('resume-all'));
+        this._pauseAll = this._actionButton(_('Pause all'), _('Ask every running Claude Code session to pause; once all answer, they are saved as a snapshot'), () => this.act('pause-all'));
+        this._resumeAll = this._actionButton(_('Resume all'), _('Running sessions get the resume protocol; closed ones with a checkpoint reopen in a terminal'), () => this.act('resume-all'));
         head.add_child(this._pauseAll);
         head.add_child(this._resumeAll);
         this._summary = new St.Label({text: '', style_class: 'cu-session-meta'});
@@ -118,9 +119,10 @@ export class PauseController {
         this._item.visible = false;
     }
 
-    _actionButton(label, onClick) {
+    _actionButton(label, tip, onClick) {
         const button = new St.Button({
             label, style_class: 'cu-pause-btn', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        addTooltip(button, tip);
         button.connect('clicked', onClick);
         return button;
     }
@@ -191,7 +193,7 @@ export class PauseController {
                 })));
             }
             if (row.pid !== null) {
-                const button = this._actionButton(_('Pause'), () => this.act('pause-one', row));
+                const button = this._actionButton(_('Pause'), _('Ask this session to pause and answer SAFE or NOT SAFE'), () => this.act('pause-one', row));
                 button.reactive = !this._busy;
                 line.add_child(button);
             }

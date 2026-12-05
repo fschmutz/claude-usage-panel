@@ -15,6 +15,7 @@ import {codexIdentity, formatResets} from './pure.js';
 import {readCodexAccounts, recordedCodexUsage, switchCodexTo} from './codex.js';
 import {OutcomeLabel} from './noticeRow.js';
 import {vbox, clipLabel, wrapLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 const WHY = {
     no_sessions: () =>
@@ -174,6 +175,7 @@ export class CodexController {
         const button = new St.Button({
             style_class: 'cu-account-btn', x_expand: true, can_focus: true, child: line,
         });
+        addTooltip(button, _('Switch the codex CLI to %s').format(account.name));
         button.connect('clicked', () => this._switchTo(account.name));
         return button;
     }

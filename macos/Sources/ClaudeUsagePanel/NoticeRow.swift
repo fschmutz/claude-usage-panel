@@ -13,6 +13,8 @@ struct NoticeRow: View {
     let text: String
     /// The single repair. Nil for a notice that is only telling you something.
     var actionLabel: String?
+    /// What that button does, for its hover title.
+    var actionHelp: String?
     var action: (() -> Void)?
     /// What pressing it did, shown right here rather than in a global line.
     var outcome: ControlOutcome?
@@ -33,6 +35,7 @@ struct NoticeRow: View {
                         .buttonStyle(.borderless)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.cuAccent)
+                        .help(actionHelp ?? "")
                 }
             }
             if let outcome {

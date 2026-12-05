@@ -1,7 +1,7 @@
-// Hover titles for the header's icon buttons. St has no tooltip of its own and
-// the buttons carry no text, so without one the row is three mystery glyphs.
-// One shared label in the UI group, moved under whichever button is hovered;
-// the same text is the button's accessible name, which is what a screen reader
+// Hover titles for every button in the dropdown: what pressing it does. St has
+// no tooltip of its own, so without one an icon is a mystery glyph and a
+// "Pause" or "Repair" says nothing of its effect. One shared label in the UI
+// group, moved under whichever button is hovered; the same text is the button's accessible name, which is what a screen reader
 // and the keyboard path get.
 
 import St from 'gi://St';

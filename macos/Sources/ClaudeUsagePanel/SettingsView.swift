@@ -124,6 +124,7 @@ private struct SavedSessionsSection: View {
                 }
                 Spacer()
                 Button("Reopen") { saved.reopen() }.disabled(!saved.canReopen)
+                    .help("Reopen the sessions of the newest snapshot, each in its own tab")
             }
             Text(
                 "claudectl session keeps the running Claude Code sessions in snapshots and "
@@ -266,6 +267,9 @@ private struct UpdatesSection: View {
                                 }
                             }
                         }
+                        .help(
+                            u.updateAvailable
+                                ? "Install the newest release now" : "Look for a newer release now")
                     }
                 }
                 // The reason auto-update is not acting is the whole point of
@@ -292,8 +296,10 @@ private struct UpdatesSection: View {
                             NSWorkspace.shared.open(
                                 URL(string: Updates.releasesURL + "/releases/latest")!)
                         }
+                        .help("Open the latest release page to download it")
                     } else {
                         Button("Check now") { Task { await updates.reload() } }
+                            .help("Look for a newer release now")
                     }
                 }
             }
@@ -316,6 +322,7 @@ private struct CursorSection: View {
                 SecureField("Cursor Admin API key", text: $draft)
                     .onSubmit(commit)
                 Button("Save") { commit() }.disabled(draft == model.cursorApiKey)
+                    .help("Store this Cursor Admin API key")
             }
             .disabled(!model.cursorEnabled)
             Text("Create a key at cursor.com → your team → Settings → Admin API.")

@@ -144,6 +144,7 @@ struct CodexSettingsSection: View {
                     TextField("Save the current Codex login as (e.g. PLUS)", text: $newName)
                         .onSubmit(save)
                     Button("Save") { save() }.disabled(!nameIsValid)
+                        .help("Save the current Codex login under this name")
                 }
                 if let o = model.outcome("codex-save") { OutcomeText(o) }
             }
@@ -171,6 +172,7 @@ struct CodexSettingsSection: View {
                         }
                         Spacer()
                         Button("Remove") { model.removeCodexAccount(row.name) }
+                            .help("Forget this saved Codex login")
                     }
                     if let o = model.outcome("codex-remove:\(row.name)") { OutcomeText(o) }
                 }

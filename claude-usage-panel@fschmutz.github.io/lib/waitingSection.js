@@ -15,6 +15,7 @@ import {runClaudectl} from './claudectl.js';
 import {focusArgv, focusPlan} from './pure.js';
 import {listWaiting} from './waiting.js';
 import {vbox, clipLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 export class WaitingController {
     /**
@@ -97,6 +98,7 @@ export class WaitingController {
                 can_focus: true,
                 child: line,
             });
+            addTooltip(button, `${_('Raise this session in its terminal')}: ${row.cwd}`);
             button.connect('clicked', () => this._focus(row));
             this._rows.add_child(button);
         }

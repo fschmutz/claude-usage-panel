@@ -99,6 +99,7 @@ struct AccountNoticesView: View {
                 severity: notice.severity,
                 text: UsageModel.noticeText(notice),
                 actionLabel: model.noticeButton(notice),
+                actionHelp: model.noticeButtonHelp(notice),
                 action: { model.repair(notice) },
                 outcome: model.outcome("notice:\(notice.id)"))
         }
@@ -136,6 +137,7 @@ struct AccountsSettingsSection: View {
                     TextField("Save the current login as (e.g. PRO)", text: $newName)
                         .onSubmit(save)
                     Button("Save") { save() }.disabled(!nameIsValid)
+                        .help("Save the current login under this name")
                 }
                 if let o = model.outcome("save") { OutcomeText(o) }
             }
@@ -156,7 +158,9 @@ struct AccountsSettingsSection: View {
                             TextField("New name", text: $renameText).onSubmit { rename(row.name) }
                             Button("Rename") { rename(row.name) }
                                 .disabled(!Accounts.isValidName(trimmedRename))
+                                .help("Rename this saved login")
                             Button("Cancel") { renaming = nil }
+                                .help("Keep the current name")
                         }
                     } else {
                         HStack {
@@ -174,7 +178,9 @@ struct AccountsSettingsSection: View {
                                 renameText = row.name
                                 renaming = row.name
                             }
+                            .help("Rename this saved login")
                             Button("Remove") { model.removeAccount(row.name) }
+                                .help("Forget this saved login")
                         }
                     }
                     if let o = model.outcome("rename:\(row.name)") { OutcomeText(o) }

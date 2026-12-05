@@ -17,6 +17,7 @@ import {
     BOARD_TABS, boardDefaultTab, boardMetaParts, boardTab, boardVisible, compactTokens, sessionBoard,
 } from './pure.js';
 import {vbox, clipLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 /** The claudectl argv that raises a running session's tab, by pid. */
 export function boardFocusCommand(cli, row) {
@@ -65,8 +66,8 @@ export class BoardController {
         this._counts = new St.Label({
             text: '', style_class: 'cu-session-meta', x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         head.add_child(this._counts);
-        this._pauseAll = this._button(_('Pause all'), () => this._pause('pause-all'));
-        this._resumeAll = this._button(_('Resume all'), () => this._pause('resume-all'));
+        this._pauseAll = this._button(_('Pause all'), _('Ask every running Claude Code session to pause; once all answer, they are saved as a snapshot'), () => this._pause('pause-all'));
+        this._resumeAll = this._button(_('Resume all'), _('Running sessions get the resume protocol; closed ones with a checkpoint reopen in a terminal'), () => this._pause('resume-all'));
         head.add_child(this._pauseAll);
         head.add_child(this._resumeAll);
         this._tabs = new St.BoxLayout({style_class: 'cu-board-tabs'});
@@ -123,8 +124,13 @@ export class BoardController {
             this._tabs.visible = true;
             this._tab = boardDefaultTab(counts, this._tab);
             const names = {waiting: _('Waiting'), live: _('Live'), today: _('Today')};
+            const tips = {
+                waiting: _('Show the sessions waiting on you'),
+                live: _('Show the running sessions'),
+                today: _('Show every session of today, ended ones included'),
+            };
             for (const tab of BOARD_TABS) {
-                this._tabs.add_child(this._button(`${names[tab]} ${counts[tab]}`, () => {
+                this._tabs.add_child(this._button(`${names[tab]} ${counts[tab]}`, tips[tab], () => {
                     this._tab = tab;
                     this.render(this._last);
                 }, `cu-board-tab${tab === this._tab ? ' cu-active' : ''}`));
@@ -142,6 +148,7 @@ export class BoardController {
         // Ended today: folded by default, so the live ones stay on screen.
         const fold = this._button(
             `${this._showEnded ? '▾' : '▸'} ${_('%d ended today').format(ended.length)}`,
+            this._showEnded ? _('Hide the sessions that ended today') : _('Show the sessions that ended today'),
             () => {
                 this._showEnded = !this._showEnded;
                 this.render(this._last);
@@ -154,8 +161,9 @@ export class BoardController {
         }
     }
 
-    _button(label, onClick, style = 'cu-pause-btn') {
+    _button(label, tip, onClick, style = 'cu-pause-btn') {
         const button = new St.Button({label, style_class: style, can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        addTooltip(button, tip);
         button.connect('clicked', onClick);
         return button;
     }
@@ -185,13 +193,17 @@ export class BoardController {
             y_align: Clutter.ActorAlign.CENTER,
         })));
         const button = new St.Button({style_class: 'cu-session-btn', x_expand: true, can_focus: true, child: line});
+        if (row.pid !== null)
+            addTooltip(button, `${_('Raise this session in its terminal')}: ${row.cwd}`);
+        else if (row.today)
+            addTooltip(button, `${_('Resume this session in a terminal')}: ${row.cwd}`);
         button.connect('clicked', () => this._click(row));
         if (!pauseOn || row.pid === null)
             return button;
         // The Pause button sits beside the row, never inside its button.
         const box = new St.BoxLayout({style_class: 'cu-session-row', x_expand: true});
         box.add_child(button);
-        const pause = this._button(_('Pause'), () => this._pause('pause-one', row));
+        const pause = this._button(_('Pause'), _('Ask this session to pause and answer SAFE or NOT SAFE'), () => this._pause('pause-one', row));
         pause.reactive = !this._busy;
         box.add_child(pause);
         return box;

@@ -30,302 +30,404 @@ msgstr "Atualizado %s"
 msgid "Claude ?"
 msgstr "Claude ?"
 
-#: lib/accountsSection.js:82
+#: lib/accountsSection.js:83
 #, javascript-format
 msgid "Incomplete switch to %s - the login may be half-installed."
 msgstr "Mudança para %s incompleta - o login pode estar meio instalado."
 
-#: lib/accountsSection.js:84
+#: lib/accountsSection.js:85
 #, javascript-format
 msgid "%s's credentials and account block disagree."
 msgstr "As credenciais e o bloco de conta de %s não coincidem."
 
-#: lib/accountsSection.js:86
+#: lib/accountsSection.js:87
 #, javascript-format
 msgid "Signed in as %s, but this login is not saved."
 msgstr "Sessão iniciada como %s, mas este login não está guardado."
 
-#: lib/accountsSection.js:88
+#: lib/accountsSection.js:89
 #, javascript-format
 msgid "%s: login expired - a new sign-in is the only fix."
 msgstr "%s: login expirado - só um novo início de sessão resolve."
 
-#: lib/accountsSection.js:90
+#: lib/accountsSection.js:91
 #, javascript-format
 msgid "%s: the stored login was refused - sign in again."
 msgstr "%s: o login guardado foi recusado - inicie sessão novamente."
 
-#: lib/accountsSection.js:92
+#: lib/accountsSection.js:93
 #, javascript-format
 msgid "%s: no usage reading right now."
 msgstr "%s: sem leitura de utilização neste momento."
 
-#: lib/accountsSection.js:100
+#: lib/accountsSection.js:101
 msgid "Finish switch"
 msgstr "Concluir a mudança"
 
-#: lib/accountsSection.js:102
+#: lib/accountsSection.js:103
 msgid "Repair"
 msgstr "Reparar"
 
-#: lib/accountsSection.js:104
+#: lib/accountsSection.js:105
 #, javascript-format
 msgid "Save as %s"
 msgstr "Guardar como %s"
 
-#: lib/accountsSection.js:106
+#: lib/accountsSection.js:107
 msgid "Copy sign-in command"
 msgstr "Copiar o comando de início de sessão"
 
-#: lib/accountsSection.js:108
+#: lib/accountsSection.js:109
 msgid "Retry"
 msgstr "Tentar novamente"
 
-#: lib/accountsSection.js:131 prefs/accounts.js:22 prefs.js:39
+#: lib/accountsSection.js:117
+msgid "Finish the switch that was cut off halfway"
+msgstr "Concluir a troca que ficou interrompida a meio"
+
+#: lib/accountsSection.js:119
+msgid "Write the live login back into its saved profile"
+msgstr "Reescrever o login ativo no seu perfil guardado"
+
+#: lib/accountsSection.js:121
+msgid "Save the current login under this name"
+msgstr "Guardar o login atual com este nome"
+
+#: lib/accountsSection.js:123
+msgid "Copy the command that signs this login in again"
+msgstr "Copiar o comando que volta a iniciar sessão neste login"
+
+#: lib/accountsSection.js:125
+msgid "Read this login's usage again"
+msgstr "Ler de novo a utilização deste login"
+
+#: lib/accountsSection.js:148 prefs/accounts.js:22 prefs.js:39
 msgid "Accounts"
 msgstr "Contas"
 
-#: lib/accountsSection.js:135
+#: lib/accountsSection.js:152
 msgid "Next"
 msgstr "Seguinte"
 
-#: lib/accountsSection.js:214
+#: lib/accountsSection.js:155
+msgid "Switch to the next saved login"
+msgstr "Mudar para o próximo login guardado"
+
+#: lib/accountsSection.js:220
+#, javascript-format
+msgid "Switch to %s"
+msgstr "Mudar para %s"
+
+#: lib/accountsSection.js:233
 #, javascript-format
 msgid "Next walks %s and wraps. Up next: %s."
 msgstr "Seguinte percorre %s e volta ao início. A seguir: %s."
 
-#: lib/accountsSection.js:241
+#: lib/accountsSection.js:260
 msgid "(login expired)"
 msgstr "(login expirado)"
 
-#: lib/accountsSection.js:243
+#: lib/accountsSection.js:262
 msgid "(refresh failed)"
 msgstr "(falha ao renovar)"
 
-#: lib/accountsSection.js:245
+#: lib/accountsSection.js:264
 msgid "(no reading)"
 msgstr "(sem leitura)"
 
-#: lib/accountsSection.js:326
+#: lib/accountsSection.js:345
 #, javascript-format
 msgid "Auto-switch at %d%% · on"
 msgstr "Troca automática aos %d%% · ligada"
 
-#: lib/accountsSection.js:327
+#: lib/accountsSection.js:346
 #, javascript-format
 msgid "Auto-switch at %d%% · off"
 msgstr "Troca automática aos %d%% · desligada"
 
-#: lib/accountsSection.js:496
+#: lib/accountsSection.js:515
 #, javascript-format
 msgid "saved as %s"
 msgstr "guardado como %s"
 
-#: lib/accountsSection.js:509
+#: lib/accountsSection.js:528
 #, javascript-format
 msgid "copied `%s` - run it in a terminal, then click Authorize"
 msgstr "`%s` copiado - execute-o num terminal e clique em Authorize"
 
-#: lib/accountsSection.js:510
+#: lib/accountsSection.js:529
 #, javascript-format
 msgid "copied `%s` - run it, then save the login again"
 msgstr "`%s` copiado - execute-o e guarde o login outra vez"
 
 #
-#: lib/accountsSection.js:515
+#: lib/accountsSection.js:534
 msgid "re-reading…"
 msgstr "a reler…"
 
-#: lib/accountsSection.js:534
+#: lib/accountsSection.js:553
 #, javascript-format
 msgid "%s was already the login"
 msgstr "%s já era o login ativo"
 
-#: lib/accountsSection.js:538
+#: lib/accountsSection.js:557
 #, javascript-format
 msgid "Switched %s → %s: %s was at %d%%"
 msgstr "Trocado de %s → %s: %s estava em %d%%"
 
-#: lib/accountsSection.js:540
+#: lib/accountsSection.js:559
 #, javascript-format
 msgid "Switched %s → %s"
 msgstr "Trocado de %s → %s"
 
-#: lib/accountsSection.js:543
+#: lib/accountsSection.js:562
 #, javascript-format
 msgid " - %d running session keeps the old login until restarted"
 msgid_plural " - %d running sessions keep the old login until restarted"
 msgstr[0] " - %d sessão em execução mantém o login antigo até reiniciar"
 msgstr[1] " - %d sessões em execução mantêm o login antigo até reiniciar"
 
-#: lib/accountsSection.js:547 lib/claudectl.js:27 lib/claudectl.js:33
+#: lib/accountsSection.js:566 lib/claudectl.js:27 lib/claudectl.js:33
 #: lib/headerBar.js:43 lib/samples.js:67 lib/samples.js:71
-#: lib/sessionsSection.js:171 lib/sessionsSection.js:184
-#: lib/waitingSection.js:123 lib/waitingSection.js:131
+#: lib/sessionsSection.js:173 lib/sessionsSection.js:186
+#: lib/waitingSection.js:125 lib/waitingSection.js:133
 msgid "Claude usage"
 msgstr "Utilização do Claude"
 
-#: lib/accountsSection.js:551
+#: lib/accountsSection.js:570
 #, javascript-format
 msgid "now on %s"
 msgstr "agora em %s"
 
-#: lib/autosaveBanner.js:26
+#: lib/autosaveBanner.js:27
 msgid "Autosave paused"
 msgstr "Gravação automática em pausa"
 
-#: lib/autosaveBanner.js:31
+#: lib/autosaveBanner.js:32
 msgid "Resume"
 msgstr "Retomar"
 
-#: lib/autosaveBanner.js:46
+#: lib/autosaveBanner.js:37
+msgid "Let the scheduled autosave write snapshots again"
+msgstr "Deixar o salvamento automático agendado voltar a gravar instantâneos"
+
+#: lib/autosaveBanner.js:48
 msgid "until restart - Reopen keeps the newest snapshot"
 msgstr "até reiniciar - Reabrir mantém a cópia mais recente"
 
-#: lib/autosaveBanner.js:47
+#: lib/autosaveBanner.js:49
 #, javascript-format
 msgid "since %s, until restart - Reopen keeps the newest snapshot"
 msgstr "desde %s, até reiniciar - Reabrir mantém a cópia mais recente"
 
-#: lib/awakeSection.js:34
+#: lib/awakeSection.js:35
 #, javascript-format
 msgid "off (last session ended: %s)"
 msgstr "desligado (a última sessão terminou: %s)"
 
-#: lib/awakeSection.js:34
+#: lib/awakeSection.js:35
 msgid "off"
 msgstr "desligado"
 
-#: lib/awakeSection.js:36
+#: lib/awakeSection.js:37
 #, javascript-format
 msgid "timer %s"
 msgstr "temporizador %s"
 
-#: lib/awakeSection.js:37
+#: lib/awakeSection.js:38
 #, javascript-format
 msgid "%d live session(s)"
 msgstr "%d sessão(ões) ativa(s)"
 
-#: lib/awakeSection.js:40
+#: lib/awakeSection.js:41
 #, javascript-format
 msgid "%s · lid mode"
 msgstr "%s · modo tampa fechada"
 
-#: lib/awakeSection.js:48
+#: lib/awakeSection.js:49
 #, javascript-format
 msgid "Sleep was not given back (%s), %s ago. Click Recover."
 msgstr "A suspensão não foi devolvida (%s), há %s. Clique em Repor."
 
-#: lib/awakeSection.js:76
+#: lib/awakeSection.js:77
 msgid "Awake"
 msgstr "Acordado"
 
-#: lib/awakeSection.js:143
+#: lib/awakeSection.js:145
 msgid "Recover"
 msgstr "Repor"
 
 #: lib/awakeSection.js:145
+msgid "Release the hold a crashed holder left behind"
+msgstr "Libertar o bloqueio deixado por um processo que falhou"
+
+#: lib/awakeSection.js:147
 msgid "+30m"
 msgstr "+30 min"
 
-#: lib/awakeSection.js:146
+#: lib/awakeSection.js:147
+msgid "Push the deadline out by 30 minutes, never past the cap"
+msgstr "Adiar o prazo em 30 minutos, nunca além do limite"
+
+#: lib/awakeSection.js:148
 msgid "Off"
 msgstr "Desligar"
 
+#: lib/awakeSection.js:148
+msgid "End the session and give this machine its sleep back"
+msgstr "Terminar a sessão e devolver a suspensão a esta máquina"
+
 #: lib/awakeSection.js:153
+#, javascript-format
+msgid "Keep this machine awake for %d minutes"
+msgstr "Manter esta máquina acordada durante %d minutos"
+
+#: lib/awakeSection.js:156
 msgid "While sessions"
 msgstr "Enquanto houver sessões"
 
-#: lib/awakeSection.js:170
+#: lib/awakeSection.js:157
+msgid "Hold until the last Claude Code session ends or the 12h cap"
+msgstr "Manter até a última sessão do Claude Code terminar ou o limite de 12 h"
+
+#: lib/awakeSection.js:174
 msgid "Install claudectl (./install.sh awake) to keep this machine awake."
 msgstr ""
 "Instale o claudectl (./install.sh awake) para manter esta máquina acordada."
 
-#: lib/awakeSection.js:171
+#: lib/awakeSection.js:175
 msgid "Could not change the awake state"
 msgstr "Não foi possível mudar o estado de acordado"
 
-#: lib/boardSection.js:31 lib/waitingSection.js:107
+#: lib/boardSection.js:32 lib/waitingSection.js:109
 msgid "permission"
 msgstr "permissão"
 
-#: lib/boardSection.js:32 lib/waitingSection.js:109
+#: lib/boardSection.js:33 lib/waitingSection.js:111
 msgid "idle"
 msgstr "inativo"
 
-#: lib/boardSection.js:32 lib/waitingSection.js:110
+#: lib/boardSection.js:33 lib/waitingSection.js:112
 msgid "question"
 msgstr "pergunta"
 
-#: lib/boardSection.js:33
+#: lib/boardSection.js:34
 msgid "waiting"
 msgstr "à espera"
 
-#: lib/boardSection.js:36
+#: lib/boardSection.js:37
 msgid "running"
 msgstr "em execução"
 
-#: lib/boardSection.js:64 prefs.js:41
+#: lib/boardSection.js:65 prefs.js:41
 msgid "Sessions"
 msgstr "Sessões"
 
-#: lib/boardSection.js:68 lib/pauseSection.js:105
+#: lib/boardSection.js:69 lib/pauseSection.js:108
 msgid "Pause all"
 msgstr "Pausar todas"
 
-#: lib/boardSection.js:69 lib/pauseSection.js:106
+#: lib/boardSection.js:69 lib/pauseSection.js:108
+msgid ""
+"Ask every running Claude Code session to pause; once all answer, they are "
+"saved as a snapshot"
+msgstr ""
+"Pedir a cada sessão do Claude Code em execução que faça pausa; quando todas "
+"responderem, são guardadas num instantâneo"
+
+#: lib/boardSection.js:70 lib/pauseSection.js:109
 msgid "Resume all"
 msgstr "Retomar todas"
 
-#: lib/boardSection.js:115
+#: lib/boardSection.js:70 lib/pauseSection.js:109
+msgid ""
+"Running sessions get the resume protocol; closed ones with a checkpoint "
+"reopen in a terminal"
+msgstr ""
+"As sessões em execução recebem o protocolo de retoma; as fechadas com um "
+"ponto de controlo reabrem num terminal"
+
+#: lib/boardSection.js:116
 msgid "est., still indexing"
 msgstr "est., a indexar"
 
-#: lib/boardSection.js:115 lib/codexSection.js:53
+#: lib/boardSection.js:116 lib/codexSection.js:54
 msgid "est."
 msgstr "est."
 
-#: lib/boardSection.js:117
+#: lib/boardSection.js:118
 #, javascript-format
 msgid "%d waiting"
 msgstr "%d à espera"
 
-#: lib/boardSection.js:118
+#: lib/boardSection.js:119
 #, javascript-format
 msgid "%d live"
 msgstr "%d ativas"
 
-#: lib/boardSection.js:119
+#: lib/boardSection.js:120
 #, javascript-format
 msgid "%d today"
 msgstr "%d hoje"
 
-#: lib/boardSection.js:125
+#: lib/boardSection.js:126
 msgid "Waiting"
 msgstr "À espera"
 
-#: lib/boardSection.js:125
+#: lib/boardSection.js:126
 msgid "Live"
 msgstr "Ativas"
 
-#: lib/boardSection.js:125
+#: lib/boardSection.js:126
 msgid "Today"
 msgstr "Hoje"
 
-#: lib/boardSection.js:144
+#: lib/boardSection.js:128
+msgid "Show the sessions waiting on you"
+msgstr "Mostrar as sessões à sua espera"
+
+#: lib/boardSection.js:129
+msgid "Show the running sessions"
+msgstr "Mostrar as sessões em execução"
+
+#: lib/boardSection.js:130
+msgid "Show every session of today, ended ones included"
+msgstr "Mostrar todas as sessões de hoje, incluindo as terminadas"
+
+#: lib/boardSection.js:150
 #, javascript-format
 msgid "%d ended today"
 msgstr "%d terminadas hoje"
 
-#: lib/boardSection.js:194 lib/pauseSection.js:189
+#: lib/boardSection.js:151
+msgid "Hide the sessions that ended today"
+msgstr "Ocultar as sessões terminadas hoje"
+
+#: lib/boardSection.js:151
+msgid "Show the sessions that ended today"
+msgstr "Mostrar as sessões terminadas hoje"
+
+#: lib/boardSection.js:197 lib/waitingSection.js:101
+msgid "Raise this session in its terminal"
+msgstr "Trazer esta sessão para a frente no seu terminal"
+
+#: lib/boardSection.js:199 lib/sessionsSection.js:138
+msgid "Resume this session in a terminal"
+msgstr "Retomar esta sessão num terminal"
+
+#: lib/boardSection.js:206 lib/pauseSection.js:196
 msgid "Pause"
 msgstr "Pausar"
 
-#: lib/boardSection.js:211
+#: lib/boardSection.js:206 lib/pauseSection.js:196
+msgid "Ask this session to pause and answer SAFE or NOT SAFE"
+msgstr "Pedir a esta sessão que faça pausa e responda SAFE ou NOT SAFE"
+
+#: lib/boardSection.js:223
 msgid "Install claudectl (./install.sh cli) to jump to a session."
 msgstr "Instala o claudectl (./install.sh cli) para ir a uma sessão."
 
-#: lib/boardSection.js:212 lib/waitingSection.js:117 lib/waitingSection.js:131
+#: lib/boardSection.js:224 lib/waitingSection.js:119 lib/waitingSection.js:133
 #, javascript-format
 msgid "Could not focus %s"
 msgstr "Não foi possível focar %s"
@@ -340,47 +442,52 @@ msgstr ""
 "A sessão do Claude expirou. Execute qualquer comando do Claude Code para "
 "renová-la."
 
-#: lib/codexSection.js:21
+#: lib/codexSection.js:22
 msgid "No Codex sessions on this machine yet - nothing has recorded a limit."
 msgstr "Ainda não há sessões Codex nesta máquina - nada registou um limite."
 
-#: lib/codexSection.js:22
+#: lib/codexSection.js:23
 msgid "The recent Codex sessions carry no rate limits."
 msgstr "As sessões Codex recentes não trazem limites."
 
-#: lib/codexSection.js:23
+#: lib/codexSection.js:24
 msgid "The newest recorded Codex reading is too old to mean anything now."
 msgstr ""
 "A leitura Codex mais recente é demasiado antiga para significar alguma coisa."
 
-#: lib/codexSection.js:46
+#: lib/codexSection.js:47
 msgid "OpenAI Codex"
 msgstr "OpenAI Codex"
 
-#: lib/codexSection.js:101
+#: lib/codexSection.js:102
 #, javascript-format
 msgid "Signed in as %s - `claudectl codex save NAME` keeps it."
 msgstr "Sessão iniciada como %s - `claudectl codex save NOME` guarda-a."
 
-#: lib/codexSection.js:103
+#: lib/codexSection.js:104
 msgid "No Codex login found. Run `codex login` first."
 msgstr "Nenhum login Codex encontrado. Execute `codex login`."
 
-#: lib/codexSection.js:150
+#: lib/codexSection.js:151
 #, javascript-format
 msgid "Recorded by the codex CLI at %s, not read now."
 msgstr "Registado pela CLI codex às %s, não lido agora."
 
-#: lib/codexSection.js:168
+#: lib/codexSection.js:169
 msgid "needs `codex login`"
 msgstr "precisa de `codex login`"
 
-#: lib/codexSection.js:187
+#: lib/codexSection.js:178
+#, javascript-format
+msgid "Switch the codex CLI to %s"
+msgstr "Mudar a CLI do codex para %s"
+
+#: lib/codexSection.js:189
 #, javascript-format
 msgid "now on %s - restart codex to use it"
 msgstr "agora em %s - reinicie o codex para o usar"
 
-#: lib/codexSection.js:188
+#: lib/codexSection.js:190
 #, javascript-format
 msgid "%s was already the Codex login"
 msgstr "%s já era o login Codex"
@@ -447,114 +554,114 @@ msgstr "Definições"
 msgid "Quit"
 msgstr "Sair"
 
-#: lib/pauseSection.js:44
+#: lib/pauseSection.js:47
 msgid "woken"
 msgstr "despertada"
 
-#: lib/pauseSection.js:44
+#: lib/pauseSection.js:47
 msgid "next tool call"
 msgstr "próxima chamada de ferramenta"
 
-#: lib/pauseSection.js:46
+#: lib/pauseSection.js:49
 msgid "SAFE"
 msgstr "SEGURO"
 
-#: lib/pauseSection.js:47
+#: lib/pauseSection.js:50
 #, javascript-format
 msgid "NOT SAFE: %s"
 msgstr "NÃO SEGURO: %s"
 
-#: lib/pauseSection.js:47
+#: lib/pauseSection.js:50
 msgid "NOT SAFE"
 msgstr "NÃO SEGURO"
 
-#: lib/pauseSection.js:48
+#: lib/pauseSection.js:51
 msgid "resumed"
 msgstr "retomada"
 
-#: lib/pauseSection.js:49
+#: lib/pauseSection.js:52
 #, javascript-format
 msgid "delivered (%s), pausing"
 msgstr "entregue (%s), pausando"
 
-#: lib/pauseSection.js:49
+#: lib/pauseSection.js:52
 msgid "delivered, pausing"
 msgstr "entregue, pausando"
 
-#: lib/pauseSection.js:50
+#: lib/pauseSection.js:53
 msgid "delivering"
 msgstr "entregando"
 
-#: lib/pauseSection.js:51
+#: lib/pauseSection.js:54
 msgid "no waiter yet: gets it on its next turn"
 msgstr "ainda sem waiter: recebe no próximo turno"
 
-#: lib/pauseSection.js:52
+#: lib/pauseSection.js:55
 msgid "ended without a verdict"
 msgstr "encerrada sem veredito"
 
-#: lib/pauseSection.js:53
+#: lib/pauseSection.js:56
 msgid "superseded by a newer request"
 msgstr "substituída por um pedido mais recente"
 
-#: lib/pauseSection.js:54
+#: lib/pauseSection.js:57
 msgid "no verdict within the hour"
 msgstr "sem veredito dentro da hora"
 
-#: lib/pauseSection.js:54
+#: lib/pauseSection.js:57
 msgid "expired before delivery"
 msgstr "expirou antes da entrega"
 
-#: lib/pauseSection.js:55
+#: lib/pauseSection.js:58
 msgid "not running"
 msgstr "não está em execução"
 
-#: lib/pauseSection.js:65
+#: lib/pauseSection.js:68
 #, javascript-format
 msgid "Resume %s"
 msgstr "Retomada %s"
 
-#: lib/pauseSection.js:66
+#: lib/pauseSection.js:69
 #, javascript-format
 msgid "%d/%d resumed"
 msgstr "%d/%d retomadas"
 
-#: lib/pauseSection.js:67
+#: lib/pauseSection.js:70
 #, javascript-format
 msgid "Pause %s"
 msgstr "Pausa %s"
 
-#: lib/pauseSection.js:68
+#: lib/pauseSection.js:71
 #, javascript-format
 msgid "%d/%d safe"
 msgstr "%d/%d seguras"
 
-#: lib/pauseSection.js:70
+#: lib/pauseSection.js:73
 #, javascript-format
 msgid "%d not safe"
 msgstr "%d não seguras"
 
-#: lib/pauseSection.js:72
+#: lib/pauseSection.js:75
 #, javascript-format
 msgid "%d in progress"
 msgstr "%d em andamento"
 
-#: lib/pauseSection.js:100
+#: lib/pauseSection.js:103
 msgid "Pause / resume"
 msgstr "Pausar / retomar"
 
-#: lib/pauseSection.js:210
+#: lib/pauseSection.js:217
 msgid ""
 "Install claudectl and the pause hooks (./install.sh pause) to pause sessions."
 msgstr ""
 "Instale o claudectl e os hooks de pausa (./install.sh pause) para pausar "
 "sessões."
 
-#: lib/pauseSection.js:211
+#: lib/pauseSection.js:218
 msgid "Could not resume the sessions"
 msgstr "Não foi possível retomar as sessões"
 
-#: lib/pauseSection.js:211
+#: lib/pauseSection.js:218
 msgid "Could not pause the sessions"
 msgstr "Não foi possível pausar as sessões"
 
@@ -628,23 +735,23 @@ msgstr "session-ping.sh não encontrado - reinstale com ./install.sh gnome."
 msgid "Could not write the systemd units: %s"
 msgstr "Não foi possível escrever as unidades do systemd: %s"
 
-#: lib/sessionsSection.js:52 prefs/sessions.js:18
+#: lib/sessionsSection.js:53 prefs/sessions.js:18
 msgid "Today’s sessions"
 msgstr "Sessões de hoje"
 
-#: lib/sessionsSection.js:114
+#: lib/sessionsSection.js:115
 msgid "Today’s sessions (est., still indexing)"
 msgstr "Sessões de hoje (est., ainda a indexar)"
 
-#: lib/sessionsSection.js:115
+#: lib/sessionsSection.js:116
 msgid "Today’s sessions (est.)"
 msgstr "Sessões de hoje (est.)"
 
-#: lib/sessionsSection.js:172
+#: lib/sessionsSection.js:174
 msgid "No terminal found - set one in the extension preferences."
 msgstr "Nenhum terminal encontrado - defina um nas preferências da extensão."
 
-#: lib/sessionsSection.js:184
+#: lib/sessionsSection.js:186
 #, javascript-format
 msgid "Could not open %s"
 msgstr "Não foi possível abrir %s"
@@ -698,11 +805,11 @@ msgstr "janela reiniciada - à espera da primeira leitura da nova"
 msgid "the endpoint reported no figure for this limit"
 msgstr "o endpoint não comunicou qualquer valor para este limite"
 
-#: lib/waitingSection.js:39 lib/waitingSection.js:80
+#: lib/waitingSection.js:40 lib/waitingSection.js:81
 msgid "Waiting on you"
 msgstr "À tua espera"
 
-#: lib/waitingSection.js:124
+#: lib/waitingSection.js:126
 msgid "Install claudectl (./install.sh cli) to jump to a waiting session."
 msgstr "Instala o claudectl (./install.sh cli) para ir a uma sessão em espera."
 

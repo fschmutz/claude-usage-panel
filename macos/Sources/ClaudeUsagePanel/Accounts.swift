@@ -357,4 +357,15 @@ extension UsageModel {
         case .retry: return "Retry"
         }
     }
+
+    /// What that button does, for its hover title.
+    func noticeButtonHelp(_ notice: AccountNotice) -> String {
+        switch notice.action {
+        case .finishSwitch: return "Finish the switch that was cut off halfway"
+        case .repairLogin: return "Write the live login back into its saved profile"
+        case .save: return "Save the current login under this name"
+        case .relogin: return "Copy the command that signs this login in again"
+        case .retry: return "Read this login's usage again"
+        }
+    }
 }

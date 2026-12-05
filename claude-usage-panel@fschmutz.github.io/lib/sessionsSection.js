@@ -16,6 +16,7 @@ import {run} from './proc.js';
 import {refreshSessions} from './sessionIndex.js';
 import {LAUNCH_UNSET, compactTokens, interactiveResume, pickTerminal, terminalArgv} from './pure.js';
 import {vbox, clipLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 // How many of today's sessions the dropdown offers to resume.
 const SESSION_ROWS = 5;
@@ -134,6 +135,7 @@ export class SessionsController {
                 can_focus: true,
                 child: row,
             });
+            addTooltip(button, `${_('Resume this session in a terminal')}: ${session.cwd}`);
             button.connect('clicked', () => this.open(session));
             this._rows.add_child(button);
         }

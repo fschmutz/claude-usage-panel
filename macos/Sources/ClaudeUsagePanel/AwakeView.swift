@@ -45,6 +45,7 @@ struct AwakeSectionView: View {
                         .font(.system(size: 11)).foregroundColor(.cuCritical)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Recover") { awake.recover() }.font(.system(size: 11))
+                        .help("Release the hold a crashed holder left behind")
                 }
             }
             if let err = awake.actionError {

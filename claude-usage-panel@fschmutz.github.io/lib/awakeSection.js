@@ -18,6 +18,7 @@ import {awakeCommand, readAwakeState, syncAwakeConfig} from './awake.js';
 import {runClaudectl} from './claudectl.js';
 import {awakeBadge, formatAwakeDuration} from './pure.js';
 import {vbox} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 /** While a session is held, redraw the countdown this often. Not every
  *  second: the dropdown is usually closed, and a timer per second for a
@@ -91,9 +92,10 @@ export class AwakeController {
         this._item.visible = false;
     }
 
-    _button(label, onClick) {
+    _button(label, tip, onClick) {
         const button = new St.Button({
             label, style_class: 'cu-pause-btn', can_focus: true, y_align: Clutter.ActorAlign.CENTER});
+        addTooltip(button, tip);
         button.reactive = !this._busy;
         button.connect('clicked', onClick);
         return button;
@@ -140,17 +142,19 @@ export class AwakeController {
         this._recovery.text = awakeRecoveryText(state.recovery);
         this._recovery.visible = Boolean(state.recovery);
         if (state.recovery)
-            this._buttons.add_child(this._button(_('Recover'), () => this.act('recover')));
+            this._buttons.add_child(this._button(_('Recover'), _('Release the hold a crashed holder left behind'), () => this.act('recover')));
         if (state.active) {
-            this._buttons.add_child(this._button(_('+30m'), () => this.act('extend', {seconds: 1800})));
-            this._buttons.add_child(this._button(_('Off'), () => this.act('off')));
+            this._buttons.add_child(this._button(_('+30m'), _('Push the deadline out by 30 minutes, never past the cap'), () => this.act('extend', {seconds: 1800})));
+            this._buttons.add_child(this._button(_('Off'), _('End the session and give this machine its sleep back'), () => this.act('off')));
         } else {
             for (const minutes of AWAKE_PRESETS) {
                 const label = formatAwakeDuration(minutes * 60);
                 this._buttons.add_child(
-                    this._button(label, () => this.act('on', {seconds: minutes * 60})));
+                    this._button(label, _('Keep this machine awake for %d minutes').format(minutes),
+                        () => this.act('on', {seconds: minutes * 60})));
             }
             this._buttons.add_child(this._button(_('While sessions'),
+                _('Hold until the last Claude Code session ends or the 12h cap'),
                 () => this.act('on', {whileSessions: true})));
         }
         if (state.active && state.timed)

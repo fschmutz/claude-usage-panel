@@ -26,6 +26,7 @@ import {
 import {claudectlPath} from './paths.js';
 import {NoticeList, OutcomeLabel} from './noticeRow.js';
 import {vbox, vboxProps, clipLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 /**
  * The rows for the section, and the worst limit per account for the
@@ -109,6 +110,22 @@ function noticeButton(notice, saveAs) {
     }
 }
 
+/** What that button does, for its hover title. */
+function noticeButtonTip(notice) {
+    switch (notice.action) {
+    case 'finish-switch':
+        return _('Finish the switch that was cut off halfway');
+    case 'repair':
+        return _('Write the live login back into its saved profile');
+    case 'save':
+        return _('Save the current login under this name');
+    case 'relogin':
+        return _('Copy the command that signs this login in again');
+    default:
+        return _('Read this login\'s usage again');
+    }
+}
+
 const AccountsSection = GObject.registerClass(
 class AccountsSection extends St.BoxLayout {
     /**
@@ -135,6 +152,7 @@ class AccountsSection extends St.BoxLayout {
             label: _('Next'), style_class: 'cu-notice-action', can_focus: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        addTooltip(this._next, _('Switch to the next saved login'));
         this._next.connect('clicked', () => onRotate());
         head.add_child(this._next);
 
@@ -199,6 +217,7 @@ class AccountsSection extends St.BoxLayout {
                 const button = new St.Button({
                     style_class: 'cu-account-btn', x_expand: true, can_focus: true, child: line,
                 });
+                addTooltip(button, _('Switch to %s').format(row.name));
                 button.connect('clicked', () => this._onSwitch(row.name));
                 holder.add_child(button);
             }
@@ -217,7 +236,7 @@ class AccountsSection extends St.BoxLayout {
         this._rotateOutcome.set(this._outcomeFor('rotate'));
         this._notices.update(
             notices.map(n => ({
-                ...n, text: noticeText(n), actionLabel: noticeButton(n, saveAs(n.arg)),
+                ...n, text: noticeText(n), actionLabel: noticeButton(n, saveAs(n.arg)), actionTip: noticeButtonTip(n),
             })),
             id => this._onRepair(id),
             id => this._outcomeFor(`notice:${id}`));

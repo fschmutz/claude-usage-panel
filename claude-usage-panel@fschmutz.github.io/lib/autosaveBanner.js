@@ -11,6 +11,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 import {formatClock} from './pure.js';
 import {vbox} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 export const AutosaveBanner = GObject.registerClass(
 class AutosaveBanner extends St.BoxLayout {
@@ -33,6 +34,7 @@ class AutosaveBanner extends St.BoxLayout {
             can_focus: true,
             y_align: Clutter.ActorAlign.CENTER,
         });
+        addTooltip(resume, _('Let the scheduled autosave write snapshots again'));
         resume.connect('clicked', () => onResume());
         this.add_child(resume);
     }

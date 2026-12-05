@@ -26,6 +26,7 @@ struct AutosavePauseBanner: View {
             Button("Resume") { saved.setPaused(false) }
                 .controlSize(.small)
                 .disabled(!saved.canSave)
+                .help("Let the scheduled autosave write snapshots again")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)

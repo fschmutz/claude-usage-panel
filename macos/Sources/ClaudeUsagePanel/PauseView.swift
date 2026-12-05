@@ -14,7 +14,9 @@ struct PauseSectionView: View {
                 Spacer()
                 Button("Pause all") { pause.pauseAll() }
                     .disabled(!pause.canAct || !pause.rows.contains(where: \.live))
-                    .help("Send the pause protocol to every running Claude Code session")
+                    .help(
+                        "Ask every running Claude Code session to pause; once all answer, "
+                            + "they are saved as a snapshot")
                 Button("Resume all") { pause.resumeAll() }
                     .disabled(!pause.canAct)
                     .help(
@@ -40,6 +42,7 @@ struct PauseSectionView: View {
                         Button("Pause") { pause.pause(row) }
                             .font(.system(size: 11))
                             .disabled(!pause.canAct)
+                            .help("Ask this session to pause and answer SAFE or NOT SAFE")
                     }
                 }
                 // a child session sits under the main that opened it

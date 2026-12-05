@@ -11,6 +11,7 @@ import St from 'gi://St';
 
 import {severityClass} from './pure.js';
 import {vbox, vboxProps, wrapLabel} from './widgets.js';
+import {addTooltip} from './tooltip.js';
 
 /**
  * The answer to the last action, beside the control that caused it. It clears
@@ -41,7 +42,7 @@ class OutcomeLabel extends St.BoxLayout {
 const NoticeRow = GObject.registerClass(
 class NoticeRow extends St.BoxLayout {
     /**
-     * @param {{severity: string, text: string, actionLabel: ?string}} notice
+     * @param {{severity: string, text: string, actionLabel: ?string, actionTip: ?string}} notice
      * @param {?function(): void} onAction called when the one button is pressed
      */
     _init(notice, onAction) {
@@ -67,6 +68,8 @@ class NoticeRow extends St.BoxLayout {
                 can_focus: true,
                 y_align: Clutter.ActorAlign.CENTER,
             });
+            if (notice.actionTip)
+                addTooltip(button, notice.actionTip);
             button.connect('clicked', () => onAction());
             line.add_child(button);
         }

@@ -8,6 +8,17 @@ semantic versioning.
 
 ### Added
 
+- A pause ends with a snapshot: once every session named by the request has
+  answered (the last `claudectl session report`, so a panel click counts too)
+  or `pause --wait` ends, the sessions are saved as `pause-<when it was
+  sent>`, once per request; `claudectl session open` and Reopen bring them
+  back after a shutdown. A session closed before the end is kept by name and
+  cwd. `pause --wait --json` carries the label as `snapshot`.
+- Every button in the GNOME dropdown and the macOS popup and Settings says
+  what it does on hover (and as its accessible name): Pause all, Resume all,
+  the per-session Pause, the board's tabs and rows, Awake, account and Codex
+  rows, the accounts notices' repair buttons, Resume autosave, Save, Rename,
+  Remove, the update buttons.
 - Pause cascade for child sessions. When the tool that opens sessions from
   other sessions keeps a registry (`~/.config/claude-usage-panel/children.json`:
   `registryDir`, `closeChildrenCommand`), a pause names every live descendant
