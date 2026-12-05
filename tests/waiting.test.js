@@ -195,6 +195,19 @@ test('handleHook: a re-mark keeps the wait start; PostToolUse clears an approved
     assert.equal(listWaiting(io).length, 0);
 });
 
+test('handleHook: a late async clear keeps a marker written after the hook started', (t) => {
+    const io = world(t, {live: [{pid: 11, sessionId: 's1', name: 'API', cwd: '/a'}]});
+    const env = {...io.env, CLAUDE_PID: '11'};
+    const started = Date.now() - 60_000; // PreToolUse fired, then the prompt opened
+    handleHook({hook_event_name: 'Notification', notification_type: 'permission_prompt', session_id: 's1'},
+        {...io, env});
+    handleHook({hook_event_name: 'PreToolUse', session_id: 's1'}, {...io, env, hookStartMs: started});
+    assert.equal(listWaiting(io).length, 1, 'the permission wait survived the late clear');
+    handleHook({hook_event_name: 'PostToolUse', session_id: 's1'},
+        {...io, env, hookStartMs: Date.now() + 1000});
+    assert.equal(listWaiting(io).length, 0, 'a clear started after the mark removes it');
+});
+
 test('listWaiting: a pid reused by a later session does not inherit the old marker', (t) => {
     const io = world(t, {
         live: [{pid: 11, sessionId: 'new', name: 'API', cwd: '/a'}],

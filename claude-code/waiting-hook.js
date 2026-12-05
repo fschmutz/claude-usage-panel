@@ -6,10 +6,12 @@
 // registry, never throws (a crashing hook is worse than a missed mark).
 //
 // Stop marks idle - the turn ended and the prompt is waiting on you.
-// UserPromptSubmit / PreToolUse / PostToolUse / SessionEnd clear. Notification marks
-// with a more specific reason (permission / question / idle).
+// UserPromptSubmit / PreToolUse / PostToolUse / SessionEnd clear, but only a
+// marker older than this hook process. Notification marks with a more specific
+// reason (permission / question / idle).
 
 import fs from 'node:fs';
+import {performance} from 'node:perf_hooks';
 
 import {handleHook} from './waiting.js';
 import {isMain} from './is-main.js';
@@ -32,7 +34,9 @@ function main() {
       payload = {};
     }
   }
-  handleHook(payload);
+  // The process start, not now: a clear that runs late (async hook) must
+  // not delete a marker a later Notification wrote meanwhile.
+  handleHook(payload, {hookStartMs: performance.timeOrigin});
 }
 
 if (isMain(import.meta.url)) {

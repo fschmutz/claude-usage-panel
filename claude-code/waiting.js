@@ -93,9 +93,26 @@ function pidForSession(io, sessionId) {
 }
 
 /**
+ * Remove the marker, unless it was written after `hookStartMs`. A clearing
+ * hook that runs async (PreToolUse) can finish after the permission prompt's
+ * sync Notification hook marked the session; that marker is newer than the
+ * clear and must stay. Without `hookStartMs` the clear is unconditional.
+ */
+function clearMarker(file, hookStartMs) {
+  try {
+    if (Number.isFinite(hookStartMs) && fs.statSync(file).mtimeMs >= hookStartMs)
+      return;
+    fs.unlinkSync(file);
+  } catch {
+    // already gone
+  }
+}
+
+/**
  * Apply one Claude Code hook payload. Never throws: a hook that crashes is
  * worse than a missed mark. `CLAUDE_PID` names the registry file; without
- * it the live session id is looked up.
+ * it the live session id is looked up. `io.hookStartMs` (the hook
+ * process's start) keeps a marker written after it: see clearMarker.
  */
 export function handleHook(payload, io = {}) {
   try {
@@ -113,11 +130,7 @@ export function handleHook(payload, io = {}) {
     if (decision.action === 'ignore')
       return decision;
     if (decision.action === 'clear') {
-      try {
-        fs.unlinkSync(file);
-      } catch {
-        // already gone
-      }
+      clearMarker(file, io?.hookStartMs);
       return decision;
     }
     writeWaitingMarker(file, {
