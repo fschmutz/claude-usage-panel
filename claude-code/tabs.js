@@ -247,15 +247,14 @@ export function openTabs(io = {}) {
     return write(label ?? stampLabel(now()), captureLayout(live, io, {askApps: true}));
   }
 
-  /** A snapshot of `rows` ({session_id, name, cwd}): the running ones placed
-   *  in their window and tab, the ones that ended since kept by name and cwd
-   *  so `open` still reopens them. No AppleScript: it runs from a hook too. */
-  function saveRows(label, rows) {
-    const live = new Map(liveSessions().map((r) => [r.session_id, r]));
-    const running = rows.filter((r) => live.has(r.session_id)).map((r) => live.get(r.session_id));
-    const ended = rows.filter((r) => !live.has(r.session_id) && r.cwd)
-      .map(({session_id, name, cwd}) => ({session_id, name, cwd}));
-    const all = [...captureLayout(running, io), ...ended];
+  /** A snapshot of every running session, placed in its window and tab,
+   *  plus `ended` rows ({session_id, name, cwd[, window, tab]}) kept as given
+   *  for sessions no longer running, so `open` still reopens them. No
+   *  AppleScript: a panel click and a hook run it too. */
+  function saveWith(label, {ended = []} = {}) {
+    const live = liveSessions();
+    const running = new Set(live.map((r) => r.session_id));
+    const all = [...captureLayout(live, io), ...ended.filter((r) => !running.has(r.session_id) && r.cwd)];
     if (!all.length) throw new Error('no session to save');
     return write(label, all);
   }
@@ -389,6 +388,6 @@ export function openTabs(io = {}) {
   }
 
   return {
-    ...registry, blocker, snapshots, resolve, save, saveRows, autosave, autosavePause, pauseAutosave, resumeAutosave, purge, plan, launch,
+    ...registry, blocker, snapshots, resolve, save, saveWith, autosave, autosavePause, pauseAutosave, resumeAutosave, purge, plan, launch,
   };
 }

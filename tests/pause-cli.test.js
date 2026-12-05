@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {main} from '../claude-code/session-cli.js';
-import {pauseSnapshotLabel} from '../claude-code/pause-cli.js';
+import {pauseSnapshotLabel} from '../claude-code/pause-snapshot.js';
 import {openPause} from '../claude-code/pause.js';
 import {pauseDir, tabsDir, transcriptPath} from '../claude-code/paths.js';
 import {A, B, pauseWorld} from './pause-world.js';
@@ -314,64 +314,66 @@ test('session open: a session paused with a checkpoint gets the resume protocol,
     assert.equal(pause.pendingCheckpoint(A), null, 'opened with it: resumed');
 });
 
-const snapshot = (io, req) => {
-    const f = path.join(tabsDir(io), `${pauseSnapshotLabel(req)}.json`);
-    return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
-};
+const snapFile = (io, req) => path.join(tabsDir(io), `${pauseSnapshotLabel(req)}.json`);
+const snapshot = (io, req) => (fs.existsSync(snapFile(io, req)) ? JSON.parse(fs.readFileSync(snapFile(io, req), 'utf8')) : null);
+const pauseSnaps = (io) => (fs.existsSync(tabsDir(io)) ? fs.readdirSync(tabsDir(io)).filter((f) => f.startsWith('pause-')) : []);
 
-test('the last report of a pause saves its sessions as snapshot pause-<sent at>, once', async (t) => {
+test('a pause saves every open session when sent, even one it does not name', async (t) => {
     const io = pauseWorld(t, SESSIONS);
     const c = cli(io);
-    await c.run('pause', '--all', '--no-wait');
+    await c.run('pause', 'API', '--no-wait');
     const req = request(io);
-    assert.match(pauseSnapshotLabel(req), /^pause-\d{4}-\d\d-\d\d_\d{6}$/);
-    c.reset();
-    await c.run('report', '--session', A, '--request', req.id, '--verdict', 'SAFE');
-    assert.equal(snapshot(io, req), null, 'one session still owes its answer');
-    assert.doesNotMatch(c.out(), /snapshot/);
-    await c.run('report', '--session', B, '--request', req.id, '--verdict', 'NOT_SAFE', '--reason', 'deploy');
-    assert.deepEqual(snapshot(io, req).sessions.map((r) => r.session_id).sort(), [A, B]);
+    assert.match(pauseSnapshotLabel(req), /^pause-\d{4}-\d\d-\d\d_\d{6}-[0-9a-f]{6}$/);
+    assert.deepEqual(snapshot(io, req).sessions.map((r) => r.session_id).sort(), [A, B], 'Reopen gets the full set');
     assert.match(c.out(), new RegExp(`sessions saved in snapshot ${pauseSnapshotLabel(req)}`));
-
-    // a later end (a re-report) never rewrites it
-    const f = path.join(tabsDir(io), `${pauseSnapshotLabel(req)}.json`);
-    fs.writeFileSync(f, JSON.stringify({version: 1, savedAt: 1, sessions: [{name: 'API', cwd: '/x', session_id: A}]}));
-    c.reset();
-    await c.run('report', '--session', B, '--request', req.id, '--verdict', 'SAFE');
-    assert.equal(snapshot(io, req).savedAt, 1);
-    assert.doesNotMatch(c.out(), /snapshot/);
 });
 
-test('a session that closed before the pause ended is kept by name and cwd', async (t) => {
+test('only the last report refreshes it; a closed session keeps its sent-time row', async (t) => {
     const io = pauseWorld(t, SESSIONS);
     const c = cli(io);
     await c.run('pause', '--all', '--no-wait');
     const req = request(io);
+    const sent = snapshot(io, req);
+    // the sent-time layout of WEB (what captureLayout found)
+    fs.writeFileSync(snapFile(io, req), JSON.stringify({...sent, sessions: sent.sessions.map((r) => (
+        r.session_id === B ? {...r, window: 2, tab: 3} : r))}));
+    io.tick(60_000);
+    c.reset();
     await c.run('report', '--session', B, '--request', req.id, '--verdict', 'SAFE');
+    assert.equal(snapshot(io, req).savedAt, sent.savedAt, 'one session still owes its answer');
+    assert.doesNotMatch(c.out(), /snapshot/);
     // its opener closed WEB: gone from the registry
     fs.rmSync(path.join(io.home, '.claude', 'sessions', '12.json'));
-    await c.run('report', '--session', A, '--request', req.id, '--verdict', 'SAFE');
-    const web = snapshot(io, req).sessions.find((r) => r.session_id === B);
-    assert.deepEqual([web.name, web.cwd], ['WEB', path.join(io.home, 'repos', 'WEB')]);
+    await c.run('report', '--session', A, '--request', req.id, '--verdict', 'NOT_SAFE', '--reason', 'deploy');
+    const end = snapshot(io, req);
+    assert.equal(end.savedAt, sent.savedAt + 60_000);
+    const web = end.sessions.find((r) => r.session_id === B);
+    assert.deepEqual([web.name, web.window, web.tab], ['WEB', 2, 3]);
+    assert.match(c.out(), /sessions saved in snapshot pause-/);
 });
 
-test('pause --wait saves the snapshot at the end of its wait, even on a timeout; a resume saves none', async (t) => {
+test('pause --wait: reports through the CLI, the label in --json; a resume writes none', async (t) => {
     const io = pauseWorld(t, SESSIONS);
-    io.sleep = async () => io.tick(1000);
     const c = cli(io);
-    assert.equal(await c.run('pause', 'API', '--wait=2'), 3);
+    io.sleep = async () => {
+        io.tick(1000);
+        await main(['report', '--session', A, '--request', request(io).id, '--verdict', 'SAFE'], {...io, stdout: () => {}});
+    };
+    await c.run('pause', 'API', '--wait=5', '--json');
     const req = request(io);
-    assert.deepEqual(snapshot(io, req).sessions.map((r) => r.name), ['API']);
-    assert.match(c.out(), /sessions saved in snapshot pause-/);
-
-    io.tick(5000);
-    c.reset();
-    await c.run('pause', 'WEB', '--wait=1', '--json');
-    const st = JSON.parse(c.out());
-    assert.equal(st.snapshot, pauseSnapshotLabel(request(io)));
+    assert.equal(JSON.parse(c.out()).snapshot, pauseSnapshotLabel(req));
+    assert.equal(pauseSnaps(io).length, 1);
 
     io.tick(5000);
     const resume = openPause(io).sendRequest({kind: 'resume', rows: [{session_id: A, name: 'API', cwd: '/x', pid: 11}]});
     await c.run('report', '--session', A, '--request', resume.id, '--verdict', 'SAFE');
-    assert.equal(fs.readdirSync(tabsDir(io)).filter((f) => f.startsWith('pause-')).length, 2);
+    assert.equal(pauseSnaps(io).length, 1);
+});
+
+test('pause --wait on a timeout still leaves the sent-time snapshot', async (t) => {
+    const io = pauseWorld(t, SESSIONS);
+    io.sleep = async () => io.tick(1000);
+    const c = cli(io);
+    assert.equal(await c.run('pause', 'API', '--wait=2'), 3);
+    assert.deepEqual(snapshot(io, request(io)).sessions.map((r) => r.name).sort(), ['API', 'WEB']);
 });

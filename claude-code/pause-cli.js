@@ -15,7 +15,8 @@ import {readOpeners} from './children.js';
 import {formatClock} from '../claude-usage-panel@fschmutz.github.io/lib/pure/pings.js';
 import {openPause} from './pause.js';
 import {nowOf} from './paths.js';
-import {describeLaunch, openTabs, resumePrompt, stampLabel} from './tabs.js';
+import {describeLaunch, openTabs, resumePrompt} from './tabs.js';
+import {refreshPauseSnapshot, takePauseSnapshot} from './pause-snapshot.js';
 
 export const PAUSE_COMMANDS = new Set(['pause', 'resume', 'report', 'pause-status', 'leftovers']);
 
@@ -202,11 +203,15 @@ async function follow(pause, request, seconds, io, {json, out, deadline = null, 
   }
 }
 
-async function sendAndFollow(pause, kind, rows, opts, io, out, who, {printJson = true} = {}) {
+async function sendAndFollow(pause, kind, rows, opts, io, out, who, {printJson = true, snapshot = false} = {}) {
   const request = pause.sendRequest({kind, rows, ...who});
   const json = Boolean(opts.json);
+  // a pause saves every open session now, while each is in its tab; its
+  // ends refresh it (pause-snapshot.js). The double check's second ask
+  // does not: it names only the sessions that still had jobs.
   const seconds = waitSeconds(opts, request);
   if (!json) out(`${kind} ${request.id} sent to ${rows.map((r) => r.name).join(', ')}\n`);
+  if (snapshot) takePauseSnapshot(io, request, json ? () => {} : out);
   const st = seconds ? await follow(pause, request, seconds, io, {json, out}) : pause.status(request);
   if (json) {
     if (printJson) out(`${JSON.stringify(st, null, 2)}\n`);
@@ -290,30 +295,6 @@ async function recheck(pause, rows, st, opts, io, out, who) {
   return {again, found: left, error: null, ok: !left.some((s) => pausedIds.has(s.sessionId))};
 }
 
-/** The snapshot a pause request ends in: `pause-<when it was sent>`. */
-export const pauseSnapshotLabel = (request) => `pause-${stampLabel(request.at)}`;
-
-/**
- * Save the sessions a pause named as its snapshot, once per request: the
- * first end (the last report, or the requester's wait) wins, so a later one
- * never trades a session's window and tab for its bare cwd. A failure is
- * printed, never fatal: the verdicts stand without it. Returns the label
- * written, or null.
- */
-function savePauseSnapshot(tabs, request, out) {
-  if (request?.kind !== 'pause' || !request.sessions.length) return null;
-  const label = pauseSnapshotLabel(request);
-  try {
-    if (tabs.snapshots().some((s) => s.label === label)) return null;
-    tabs.saveRows(label, request.sessions.map((s) => ({session_id: s.sessionId, name: s.name, cwd: s.cwd})));
-    out(`sessions saved in snapshot ${label}\n`);
-    return label;
-  } catch (e) {
-    out(`could not save snapshot ${label}: ${e.message}\n`);
-    return null;
-  }
-}
-
 async function pauseCmd(pause, args, opts, io, out) {
   const live = pause.registry.liveSessions();
   const self = opts['include-self'] ? null : pause.registry.selfPid(live);
@@ -323,19 +304,14 @@ async function pauseCmd(pause, args, opts, io, out) {
   if (!rows.length) throw new Error('no running Claude Code session to pause');
   // only whether it follows: the wait itself is scaled once the request exists
   const following = waitSeconds(opts) > 0;
-  const st = await sendAndFollow(pause, 'pause', rows, opts, io, out, who, {printJson: !following});
+  const st = await sendAndFollow(pause, 'pause', rows, opts, io, out, who, {printJson: !following, snapshot: true});
   if (!following) return 0;
   if (st.superseded) {
     if (opts.json) out(`${JSON.stringify(st, null, 2)}\n`);
     return EXIT_SUPERSEDED;
   }
   const check = await recheck(pause, rows, st, opts, io, out, who);
-  // the original request names every paused session; the double check's
-  // second ask (check.again) only the ones that still had jobs
-  const current = pause.readRequest()?.id;
-  const ours = current === st.request.id || (check.again && current === check.again.request?.id);
-  const snapshot = check.again?.superseded || !ours ? null
-    : savePauseSnapshot(openTabs(io), st.request, opts.json ? () => {} : out);
+  const snapshot = check.again?.superseded ? null : refreshPauseSnapshot(io, st.request, opts.json ? () => {} : out);
   if (opts.json) {
     out(`${JSON.stringify({...st, recheck: check.again, leftovers: check.found, leftoversError: check.error, snapshot}, null, 2)}\n`);
   }
@@ -466,8 +442,8 @@ function reportCmd(pause, opts, io, out) {
   const current = pause.readRequest();
   out(`recorded ${rec.verdict} for ${sessionId.slice(0, 8)} on request ${rec.requestId}\n`);
   if (current && current.id !== rec.requestId) out(`note: the current request is ${current.id}; this verdict answers an older one\n`);
-  // the last answer ends the pause: save its sessions while they are open
-  else if (current?.kind === 'pause' && pause.status(current).summary.done) savePauseSnapshot(openTabs(io), current, out);
+  // the last answer ends the pause: refresh its snapshot while they are open
+  else refreshPauseSnapshot(io, current, out, {whenDone: pause});
   return 0;
 }
 

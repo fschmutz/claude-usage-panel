@@ -279,6 +279,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── pause.js            # openPause(io): the pause request, deliveries, verdicts, waiter locks, checkpoints
 ├── pause-hook.js       # Claude Code hook: asyncRewake waiter (SessionStart / Stop) + PreToolUse backstop
 ├── pause-cli.js        # `claudectl session pause | resume | report | pause-status | leftovers`
+├── pause-snapshot.js   # the snapshot a pause leaves: taken at send, refreshed at each end
 ├── children.js         # the opener links (children.json): which live session opened which
 ├── mail.js             # openMail(io): messages between sessions of every login, taken once by the pause waiter
 ├── mail-cli.js         # `claudectl session send | inbox | peers`

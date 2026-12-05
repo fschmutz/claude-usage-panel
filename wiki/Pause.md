@@ -164,24 +164,26 @@ It is used three times:
 Linux reads `/proc`; macOS runs `ps` twice (with `-E` for the id only: no
 environment value is ever printed).
 
-## Snapshot at the end
+## Snapshot
 
-A pause ends by saving the sessions it named as a snapshot,
-`pause-<when it was sent>` (local time, `pause-2026-12-05_140312`), so
-`claudectl session open` or the panels' **Reopen** bring them back after a
-shutdown. The end is whichever comes first:
+A pause leaves a snapshot, `pause-<sent at>-<request id tail>`
+(`pause-2026-12-05_140312-a1b2c3`), so `claudectl session open` or the
+panels' **Reopen** bring the sessions back after a shutdown:
 
-- the last session's `claudectl session report` (every row final): this is
-  the end for a panel click, which runs `--no-wait`;
-- the end of `pause --wait` (all answered, or the wait ran out), after the
-  double check; `--json` carries it as `snapshot`.
+- **At send**: every open session (not only the ones paused, so a per-session
+  Pause never leaves a one-session newest snapshot), each in its window and
+  tab, plus the paused ones. A session that never answers cannot leave a
+  pause without one, and a panel click (`--no-wait`) gets it at once.
+- **At each end**, refreshed from what is open then: the last session's
+  `claudectl session report` (every row final), and the end of
+  `pause --wait` after the double check (`--json` carries it as
+  `snapshot`). A paused session that closed since (a child its opener
+  closed) keeps its sent-time row, window and tab included.
 
-Written once per request: a later end never trades a session's window and
-tab for its bare cwd. A session that closed before the end (a child its
-opener closed) is kept by name and cwd. A resume, or a pause a newer request
-replaced, saves nothing. The `auto-` pruning never removes it; `session
-purge` does. A save that fails prints `could not save snapshot ...` and
-leaves the verdicts as they are.
+The double check's second ask and a resume write none. The newest 48
+`pause-` snapshots are kept, like the `auto-` ones; `session purge` removes
+any. A save that fails prints `could not save snapshot ...` and leaves the
+verdicts as they are.
 
 ## What a session receives
 

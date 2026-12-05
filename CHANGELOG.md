@@ -8,12 +8,14 @@ semantic versioning.
 
 ### Added
 
-- A pause ends with a snapshot: once every session named by the request has
-  answered (the last `claudectl session report`, so a panel click counts too)
-  or `pause --wait` ends, the sessions are saved as `pause-<when it was
-  sent>`, once per request; `claudectl session open` and Reopen bring them
-  back after a shutdown. A session closed before the end is kept by name and
-  cwd. `pause --wait --json` carries the label as `snapshot`.
+- A pause leaves a snapshot, `pause-<sent at>-<id>`: every open session is
+  saved when the pause is sent (window and tab while each is still open, so
+  a session that never answers or a panel click still gets one), then
+  refreshed at the last `claudectl session report` and at the end of
+  `pause --wait`, a paused session closed since keeping its sent-time row.
+  `claudectl session open` and Reopen bring them back after a shutdown;
+  `pause --wait --json` carries the label as `snapshot`; the newest 48 are
+  kept.
 - Every button in the GNOME dropdown and the macOS popup and Settings says
   what it does on hover (and as its accessible name): Pause all, Resume all,
   the per-session Pause, the board's tabs and rows, Awake, account and Codex

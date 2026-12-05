@@ -69,6 +69,8 @@ snapshot only when the set of running sessions changed since the last one, and
 keeps the newest 48: a count, not an age, so with saves only on a change they
 cover a day or several. Manual snapshots are never pruned by it: to keep one,
 save it under a label (`claudectl session save before-reboot`).
+A pause writes its own `pause-…` snapshot of every open session (see
+[Pause](Pause#snapshot)), the newest 48 kept the same way.
 
 ```bash
 systemctl --user list-timers | grep claude-usage-panel-autosave   # Linux: is it scheduled

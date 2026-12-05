@@ -12,6 +12,7 @@ import * as pure from '../claude-usage-panel@fschmutz.github.io/lib/pure.js';
 import {main} from '../claude-code/session-cli.js';
 import {openLeftovers, parsePs} from '../claude-code/leftovers.js';
 import {openPause} from '../claude-code/pause.js';
+import {tabsDir} from '../claude-code/paths.js';
 import {resumePrompt} from '../claude-code/tabs.js';
 import {A, B, pauseWorld} from './pause-world.js';
 
@@ -194,6 +195,7 @@ test('pause --wait: SAFE with a job still running asks again; the job gone after
     const c = cli(io);
     assert.equal(await c.run('pause', 'API', '--wait=30'), 0);
     assert.equal(asked.size, 2, 'asked once more');
+    assert.equal(fs.readdirSync(tabsDir(io)).filter((f) => f.startsWith('pause-')).length, 1, 'the second ask writes none');
     assert.match(c.out(), /double check: SAFE, yet still running:\n {2}API aaaa1111 \(open\): 1 job[\s\S]*asking those sessions again\npause \S+ sent to API/);
     assert.match(c.out(), /double check: no session left a job running\nsessions saved in snapshot pause-\S+\n$/);
 });
