@@ -382,7 +382,12 @@ test('a token exchange in flight when the panel is destroyed still stores the ro
     });
     const store = await import('../claude-usage-panel@fschmutz.github.io/lib/accounts.js');
     const pending = store.accessTokenFor('PERSO');
-    await new Promise(resolve => setTimeout(resolve, 5));
+    // Wait for the POST to go out, not a fixed 5 ms: the store reads files
+    // and takes the refresh lock first, which a loaded machine stretches past
+    // any fixed sleep. Each 1 ms poll is due before the reply's 20 ms timer,
+    // which is only set once the POST is out, so the abort lands in flight.
+    for (let i = 0; !exchanges.length && i < 5000; i++)
+        await new Promise(resolve => setTimeout(resolve, 1));
     assert.deepEqual(exchanges, ['rt-PERSO'], 'the exchange is in flight');
     session.abort(); // what destroy() does
     assert.equal((await pending).token, 'at-new');
