@@ -190,3 +190,20 @@ test('hooks-edit: a wrapped hook of ours is ours - no bare copy, launcher and as
     fs.writeFileSync(file, JSON.stringify({statusLine: {type: 'command', command: 'my-own-line'}}));
     assert.equal(edit('launcher', file, "node '/t/statusline.js'").stdout.trim(), "node '/t/statusline.js'");
 });
+
+test('hooks-edit: a launcher holding $-patterns is copied as written, never read as a replacement pattern', (t) => {
+    const home = stubbedHome(t, {prefix: 'cup-hook-dollar-'});
+    const file = path.join(home, 'settings.json');
+    // String.prototype.replace reads `$&`, `$'`, `$$` in a replacement string:
+    // a launcher path carrying one must come back byte for byte.
+    const wrap = "/h/a$&b$$c$'d/node-hook.sh";
+    fs.writeFileSync(file, JSON.stringify({hooks: {
+        Stop: [{hooks: [{type: 'command', command: `${wrap} "/t/waiting-hook.js"`}]}],
+    }, statusLine: {type: 'command', command: `${wrap} '/t/statusline.js' --segments=limits`}}));
+    const edit = (...args) => spawnSync(process.execPath, [EDIT, ...args], {encoding: 'utf8'});
+    assert.equal(edit('add', file, 'node "/t/waiting-hook.js"').status, 0);
+    const {hooks} = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(hooks.Stop.flatMap((g) => g.hooks.map((h) => h.command)), [`${wrap} "/t/waiting-hook.js"`]);
+    assert.equal(edit('launcher', file, "node '/t/statusline.js' --segments=context").stdout.trim(),
+        `${wrap} '/t/statusline.js' --segments=context`);
+});

@@ -88,7 +88,8 @@ function keepLauncher(existing, cmd) {
   const was = parts(existing);
   const now = parts(cmd);
   if (!was || !now || was.launcher === now.launcher) return cmd;
-  return cmd.replace(now.launcher, was.launcher);
+  // a function, never a string: a replacement string reads `$&`, `$$`...
+  return cmd.replace(now.launcher, () => was.launcher);
 }
 
 function ours(entry) {
