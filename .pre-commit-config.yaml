@@ -46,7 +46,7 @@ repos:
 
   # JavaScript (GNOME Shell / GJS)
   - repo: https://github.com/pre-commit/mirrors-eslint
-    rev: 73e3fe97594aeeb7151061de3b7792b5fc451e55  # frozen: v10.15.0
+    rev: 3b1ad41f0c7d1b834e92c3b95aa41f399b1f7f06  # frozen: v10.16.0
     hooks:
       - id: eslint
         files: \.m?js$
