@@ -168,7 +168,7 @@ that walks the saved list in order and wraps, plus one quiet line saying so and
 naming where it would go. That order is the same code-point order every client
 lists accounts in, so the line describes exactly what the button does. It is a
 manual rotation and is unrelated to the auto-switch below, which picks by
-headroom rather than by position.
+weekly reset and headroom rather than by position.
 
 ## Auto-switch
 
@@ -177,7 +177,12 @@ panels, a switch in the preferences / Settings),
 each poll checks whether the active
 account has crossed the threshold (90%, adjustable 50-100) on any limit. If
 another saved account has usage at least 15 points under the threshold, the
-panel switches to the one with the most headroom, notifies you (`Switched PRO →
+panel switches to the one whose weekly limit resets soonest - quota left on a
+week about to restart is lost otherwise - and among equal or unknown resets to
+the one with the most headroom (an account whose reset is unknown comes after
+those with one). The reset is the account's own weekly card, else the last one
+it reported. It never switches earlier than that: the trigger stays the
+threshold. It notifies you (`Switched PRO →
 PERSO: PRO was at 92% - 2 running sessions keep the old login until
 restarted`) and re-polls as the new account. Never twice within five minutes,
 never to an account it has no usage for, never when the current login is not a

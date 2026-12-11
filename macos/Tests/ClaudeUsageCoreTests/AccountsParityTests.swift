@@ -101,8 +101,11 @@ final class AccountsParityTests: XCTestCase {
         for c in fix["autoSwitch"] as! [[String: Any]] {
             let name = c["name"] as! String
             let worst = (c["worst"] as! [String: Any]).mapValues { ($0 as? NSNumber)?.intValue }
+            let resets = (c["resets"] as? [String: Any] ?? [:]).compactMapValues {
+                ($0 as? NSNumber)?.doubleValue
+            }
             let got = Accounts.autoSwitchTarget(
-                active: c["active"] as? String, worst: worst,
+                active: c["active"] as? String, worst: worst, resets: resets,
                 threshold: (fix["threshold"] as! NSNumber).intValue,
                 margin: (fix["margin"] as! NSNumber).intValue,
                 cooldownMs: (fix["cooldownMs"] as! NSNumber).doubleValue,

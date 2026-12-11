@@ -70,7 +70,9 @@ async function collectAccountRows(session, snap, active, activeCards) {
         r.weeklyResetMs = kept[r.name] ?? null;
     const worst = Object.fromEntries(
         profiles.map(p => [p.name, results[p.name]?.ok ? worstPercent(results[p.name].cards) : null]));
-    return {rows, worst};
+    // The card's weekly reset, else the kept one: the auto-switch spends the
+    // week that restarts soonest first.
+    return {rows, worst, resets: kept};
 }
 
 // The sentence each notice kind shows. Translated here rather than in the
@@ -411,7 +413,7 @@ export class AccountsController {
             this._render({rows: [], activeName: null, snap});
             return;
         }
-        const {rows, worst} = await collectAccountRows(this._session, snap, active, activeCards);
+        const {rows, worst, resets} = await collectAccountRows(this._session, snap, active, activeCards);
         if (this._isDestroyed())
             return;
         this._render({rows, activeName: active, snap});
@@ -421,7 +423,7 @@ export class AccountsController {
         // The cooldown anchor is store state: a switch made by the CLI, the
         // MCP tool or another panel counts here too.
         const target = autoSwitchTarget({
-            active, worst,
+            active, worst, resets,
             threshold: this._settings.get_int('accounts-switch-threshold'),
             lastSwitchMs: await readLastSwitchMs(),
         });

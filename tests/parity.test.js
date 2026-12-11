@@ -247,7 +247,7 @@ for (const c of accountsFix.active) {
 for (const c of accountsFix.autoSwitch) {
     test(`accounts - auto-switch: ${c.name}`, () => {
         assert.deepEqual(pure.autoSwitchTarget({
-            active: c.active, worst: c.worst, lastSwitchMs: c.lastSwitchMs,
+            active: c.active, worst: c.worst, resets: c.resets ?? null, lastSwitchMs: c.lastSwitchMs,
             nowMs: accountsFix.now, threshold: accountsFix.threshold,
             margin: accountsFix.margin, cooldownMs: accountsFix.cooldownMs,
         }), c.expected);

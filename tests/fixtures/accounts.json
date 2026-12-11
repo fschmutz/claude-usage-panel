@@ -185,6 +185,54 @@
       "name": "no usage for the active account - stay",
       "active": "PRO", "worst": {"PRO": null, "PERSO": 10}, "lastSwitchMs": null,
       "expected": null
+    },
+    {
+      "name": "soonest weekly reset wins over lower usage",
+      "active": "PRO", "worst": {"PRO": 95, "PERSO": 60, "TEAM": 10}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789318000000, "TEAM": 1789645600000},
+      "expected": {"from": "PRO", "to": "PERSO", "activePercent": 95, "targetPercent": 60}
+    },
+    {
+      "name": "unknown reset ranks after a known one",
+      "active": "PRO", "worst": {"PRO": 95, "PERSO": 70, "TEAM": 10}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789818400000},
+      "expected": {"from": "PRO", "to": "PERSO", "activePercent": 95, "targetPercent": 70}
+    },
+    {
+      "name": "a reset already past counts as unknown",
+      "active": "PRO", "worst": {"PRO": 95, "PERSO": 40, "TEAM": 10}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789296400000, "TEAM": null},
+      "expected": {"from": "PRO", "to": "TEAM", "activePercent": 95, "targetPercent": 10}
+    },
+    {
+      "name": "same reset - lowest usage wins",
+      "active": "PRO", "worst": {"PRO": 95, "PERSO": 50, "TEAM": 20}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789386400000, "TEAM": 1789386400000},
+      "expected": {"from": "PRO", "to": "TEAM", "activePercent": 95, "targetPercent": 20}
+    },
+    {
+      "name": "same reset and usage - name breaks the tie",
+      "active": "PRO", "worst": {"PRO": 95, "TEAM": 20, "PERSO": 20}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789386400000, "TEAM": 1789386400000},
+      "expected": {"from": "PRO", "to": "PERSO", "activePercent": 95, "targetPercent": 20}
+    },
+    {
+      "name": "soonest reset still needs the margin",
+      "active": "PRO", "worst": {"PRO": 95, "PERSO": 80, "TEAM": 30}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789303600000, "TEAM": 1789732000000},
+      "expected": {"from": "PRO", "to": "TEAM", "activePercent": 95, "targetPercent": 30}
+    },
+    {
+      "name": "a reset alone never triggers a switch",
+      "active": "PRO", "worst": {"PRO": 85, "PERSO": 10}, "lastSwitchMs": null,
+      "resets": {"PERSO": 1789303600000},
+      "expected": null
+    },
+    {
+      "name": "the active account's own reset is ignored",
+      "active": "PRO", "worst": {"PRO": 95, "PERSO": 40, "TEAM": 10}, "lastSwitchMs": null,
+      "resets": {"PRO": 1789303600000, "TEAM": 1789472800000},
+      "expected": {"from": "PRO", "to": "TEAM", "activePercent": 95, "targetPercent": 10}
     }
   ],
   "liveLogin": [

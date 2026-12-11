@@ -6,6 +6,17 @@ semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Auto-switch spends the week that ends first. With the same trigger (the
+  active account at the threshold, a candidate 15 points under it, 5 min
+  cooldown), it now picks the eligible account whose weekly limit resets
+  soonest, so unused quota on a week about to restart is not lost; equal or
+  unknown resets fall back to the most headroom, then the name. An account
+  with no known reset ranks after those with one. The reset is the weekly
+  card's, else the one the panels keep in `.weekly-resets.json`. Same rule in
+  the GNOME panel, the macOS app and the status line hint.
+
 ### Added
 
 - A pause leaves a snapshot, `pause-<sent at>-<id>`: every open session is

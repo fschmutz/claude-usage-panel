@@ -482,13 +482,16 @@ export function usageCacheEntry(cards, nowMs = Date.now()) {
 /**
  * The account to switch to, or null to stay. `worst` maps each saved name to
  * its worst limit percent (null = usage unknown). Switch only when the active
- * account is at/over the threshold, to the candidate with the most headroom,
- * and only if that candidate sits at least `margin` points under the
- * threshold (so two busy accounts do not ping-pong); never within the
- * cooldown of the previous switch. Ties break by name, code-point order.
+ * account is at/over the threshold, and only to a candidate at least `margin`
+ * points under the threshold (so two busy accounts do not ping-pong); never
+ * within the cooldown of the previous switch. Among the candidates the one
+ * whose weekly window resets SOONEST wins (`resets`: {NAME: epochMs}, the
+ * card's reset else the kept one - quota left on a week about to restart is
+ * lost otherwise); a candidate with no reset still ahead ranks after those
+ * with one; then lowest worst percent; then name, code-point order.
  */
 export function autoSwitchTarget({
-    active, worst, threshold = AUTO_SWITCH.threshold, margin = AUTO_SWITCH.margin,
+    active, worst, resets = null, threshold = AUTO_SWITCH.threshold, margin = AUTO_SWITCH.margin,
     cooldownMs = AUTO_SWITCH.cooldownMs, lastSwitchMs = null, nowMs = Date.now(),
 }) {
     if (!active || !worst || typeof worst !== 'object')
@@ -498,6 +501,10 @@ export function autoSwitchTarget({
         return null;
     if (Number.isFinite(lastSwitchMs) && nowMs - lastSwitchMs < cooldownMs)
         return null;
+    const resetOf = name => {
+        const t = resets && typeof resets === 'object' ? resets[name] : null;
+        return Number.isFinite(t) && t > nowMs ? t : Infinity;
+    };
     let best = null;
     for (const name of Object.keys(worst).sort()) {
         if (name === active)
@@ -505,8 +512,9 @@ export function autoSwitchTarget({
         const p = worst[name];
         if (!Number.isFinite(p) || p > threshold - margin)
             continue;
-        if (!best || p < best.percent)
-            best = {name, percent: p};
+        const reset = resetOf(name);
+        if (!best || reset < best.reset || (reset === best.reset && p < best.percent))
+            best = {name, percent: p, reset};
     }
     if (!best)
         return null;

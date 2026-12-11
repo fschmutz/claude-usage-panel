@@ -177,6 +177,7 @@ macos/                  # native SwiftUI MenuBarExtra app (SwiftPM)
     │   ├── Model.swift               # normalization, pace, forecast
     │   ├── CursorModel.swift         # Cursor spend math
     │   ├── Accounts.swift            # named-account rules
+    │   ├── AutoSwitch.swift          # auto-switch rule (autoSwitchTarget)
     │   ├── AccountRename.swift       # rename rules (renameRefusal, renameKey)
     │   ├── LiveLogin.swift           # parseCredentials + countClaudeProcesses
     │   ├── Notices.swift             # account health, inline notices, button outcomes, rotation

@@ -279,7 +279,9 @@ export function accountSegment(input, {nowMs = Date.now(), io = {}} = {}) {
     // This session's own numbers are fresher than any cache entry.
     const own = worstPercent(cardsFromStdin(input), nowMs);
     if (own !== null) worst[active] = own;
-    const target = autoSwitchTarget({active, worst, nowMs, lastSwitchMs: store.readLastSwitchMs()});
+    const target = autoSwitchTarget({
+      active, worst, resets: store.readWeeklyResets(), nowMs, lastSwitchMs: store.readLastSwitchMs(),
+    });
     if (target) return `${SEV_COLOR.warning}[${active} ⇢ ${target.to}]${RESET}`;
     return `${DIM}[${active}]${RESET}`;
   } catch {

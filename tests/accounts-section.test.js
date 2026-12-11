@@ -38,7 +38,7 @@ const liveLogin = (name, uuid) => ({
  * is live, whether a login is torn) are the ones under test.
  */
 async function controller(t, {enabled = true, files = {}, usage = null, token = null, tokenDelayMs = 0,
-    mtimes = {}, onQueryInfo = null, onRead = null, cli = false} = {}) {
+    mtimes = {}, onQueryInfo = null, onRead = null, cli = false, autoSwitch = false} = {}) {
     const encode = new TextEncoder();
     const decode = new TextDecoder();
     const notes = [];
@@ -160,7 +160,7 @@ async function controller(t, {enabled = true, files = {}, usage = null, token = 
 
     const {AccountsController} = await import('../claude-usage-panel@fschmutz.github.io/lib/accountsSection.js');
     const settings = {
-        get_boolean: k => (k === 'accounts-enabled' ? enabled : false),
+        get_boolean: k => (k === 'accounts-enabled' ? enabled : k === 'accounts-auto-switch' ? autoSwitch : false),
         get_int: () => 90,
     };
     const c = new AccountsController({
@@ -290,6 +290,27 @@ test('a login that stops answering keeps the weekly reset it last reported', asy
     assert.equal(row.cards, null);
     assert.equal(row.weeklyResetMs, kept);
     assert.match(c._section._metaText(row), /^\(refresh failed\) · W ↻[23]d\d+h$/);
+});
+
+test('the auto-switch spends the week that resets soonest, even with more usage on it', async t => {
+    const soon = new Date(Date.now() + 5 * 3_600_000).toISOString();
+    const late = new Date(Date.now() + 4 * 86_400_000).toISOString();
+    const {c} = await controller(t, {
+        autoSwitch: true,
+        files: {
+            [`${ACCOUNTS}/PRO.json`]: profile('PRO', 'u-pro'),
+            [`${ACCOUNTS}/SOON.json`]: profile('SOON', 'u-soon'),
+            [`${ACCOUNTS}/LATE.json`]: profile('LATE', 'u-late'),
+            ...liveLogin('PRO', 'u-pro'),
+        },
+        usage: token => ({status: 200, body: {limits: [token === 'at-SOON'
+            ? {kind: 'weekly_all', percent: 60, resets_at: soon}
+            : {kind: 'weekly_all', percent: 5, resets_at: late}]}}),
+    });
+    const picked = [];
+    c.switchTo = async (name, target) => { picked.push([name, target.targetPercent]); };
+    await c.refresh([{key: 'weekly_all', percent: 95}]);
+    assert.deepEqual(picked, [['SOON', 60]]);
 });
 
 test('the rotation target is the next saved name, wrapping; one login is no rotation', async t => {

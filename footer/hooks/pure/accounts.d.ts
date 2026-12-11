@@ -238,17 +238,21 @@ export declare function usageCacheEntry(cards: any, nowMs?: number): {
 /**
  * The account to switch to, or null to stay. `worst` maps each saved name to
  * its worst limit percent (null = usage unknown). Switch only when the active
- * account is at/over the threshold, to the candidate with the most headroom,
- * and only if that candidate sits at least `margin` points under the
- * threshold (so two busy accounts do not ping-pong); never within the
- * cooldown of the previous switch. Ties break by name, code-point order.
+ * account is at/over the threshold, and only to a candidate at least `margin`
+ * points under the threshold (so two busy accounts do not ping-pong); never
+ * within the cooldown of the previous switch. Among the candidates the one
+ * whose weekly window resets SOONEST wins (`resets`: {NAME: epochMs}, the
+ * card's reset else the kept one - quota left on a week about to restart is
+ * lost otherwise); a candidate with no reset still ahead ranks after those
+ * with one; then lowest worst percent; then name, code-point order.
  */
-export declare function autoSwitchTarget({ active, worst, threshold, margin, cooldownMs, lastSwitchMs, nowMs, }: {
+export declare function autoSwitchTarget({ active, worst, resets, threshold, margin, cooldownMs, lastSwitchMs, nowMs, }: {
     active: any;
     cooldownMs?: number | undefined;
     lastSwitchMs?: null | undefined;
     margin?: number | undefined;
     nowMs?: number | undefined;
+    resets?: null | undefined;
     threshold?: number | undefined;
     worst: any;
 }): {

@@ -264,7 +264,10 @@ must agree on: profile validity + names, which saved profile the live login is
 within its org - one person in two orgs is two logins, pinned by `orgs`),
 `tokenState` (valid / stale within 5 min of expiry /
 expired once the refresh token is gone), and `autoSwitchTarget` (threshold 90,
-margin 15, cooldown 5 min, most headroom wins, ties by code-point name order),
+margin 15, cooldown 5 min; among eligible candidates the weekly_all reset
+soonest wins - the card's, else the kept `.weekly-resets.json` one, passed by
+every caller as `resets` - an unknown reset ranks last, then most headroom,
+then code-point name order),
 `liveLogin`, `syncBack` (torn / pending / no account block), `sameName`,
 `renameRefusal` (invalid / missing / pending switch / taken ignoring case) and
 `renameKey`, `parkName`, `formatUsage`, the Keychain services and the `keychainWrite` run
@@ -361,7 +364,7 @@ and the Swift twin together, and keep the fixture matching.
   code imports the `lib/pure.js` barrel, the Node code the module it needs
   (the barrel is not installed into the Node tree).
 - **`macos/Sources/ClaudeUsageCore/`** - Foundation-only mirror of `pure.js`
- (`Model.swift`, `CursorModel.swift`, `Accounts.swift`, `AccountRename.swift`, `LiveLogin.swift`, `Notices.swift`,
+ (`Model.swift`, `CursorModel.swift`, `Accounts.swift`, `AutoSwitch.swift`, `AccountRename.swift`, `LiveLogin.swift`, `Notices.swift`,
  `Codex.swift`, `Warehouse.swift`,
  `EventHooks.swift`, `Sessions.swift`, `SessionPing.swift`, `WindowPlanner.swift`,
  `Snapshots.swift`, `Waiting.swift`, `Pause.swift`, `SessionBoard.swift`, `ShellQuote.swift`, `DataProvenance.swift`,

@@ -61,7 +61,8 @@ command; re-run to change):
 - `account` (opt-in) renders `[PRO]`: the saved account this session runs on
   (nothing until a login is saved, see [[Accounts]]). When this session is at the
   auto-switch threshold and the panels' last snapshot says another saved
-  account has room, it turns yellow: `[PRO ⇢ PERSO]`. A hint only - the status
+  account has room, it turns yellow: `[PRO ⇢ PERSO]`, naming the account the
+panels would pick (the soonest weekly reset first, from the resets they keep). A hint only - the status
   line has no credentials and never switches. The account segment matches
   `~/.claude.json` `oauthAccount` against the saved profiles and never reads
   an access token (no Keychain lookup on macOS).

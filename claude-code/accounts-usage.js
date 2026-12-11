@@ -147,11 +147,20 @@ export function bindUsage(ctx) {
     return cache.accounts && typeof cache.accounts === 'object' ? cache : null;
   }
 
+  /** The weekly reset the panels keep per account ({NAME: epochMs},
+   *  keepWeeklyResets), for autoSwitchTarget; {} when missing or unreadable.
+   *  Entries that are not finite numbers are dropped. */
+  function readWeeklyResets() {
+    const kept = readJSON(path.join(dir, STORE_FILES.weeklyResets));
+    if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return {};
+    return Object.fromEntries(Object.entries(kept).filter(([, t]) => Number.isFinite(t)));
+  }
+
   /** A renamed account keeps its cached usage and its kept weekly reset. */
   const renameCacheEntries = (from, to) => sync(core.renameCacheEntries(from, to));
 
   return {
     refreshProfile, accessTokenFor, fetchUsageWith, fetchLiveUsage, usageFor, usageForAll,
-    writeUsageCache, readUsageCache, renameCacheEntries,
+    writeUsageCache, readUsageCache, readWeeklyResets, renameCacheEntries,
   };
 }

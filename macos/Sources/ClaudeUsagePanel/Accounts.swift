@@ -142,13 +142,16 @@ extension UsageModel {
     private func autoSwitchIfNeeded(usage: [String: [LimitCard]], active: String?) async {
         guard accountsAutoSwitch, accounts.count >= 2 else { return }
         var worst: [String: Int?] = [:]
+        var resets: [String: Double] = [:]
         let now = Date()
         for row in accounts {
             worst[row.name] = usage[row.name].flatMap { Accounts.worstPercent($0, now: now) }
+            // The card's weekly reset, else the kept one (keepWeeklyResets).
+            resets[row.name] = row.weeklyResetMs
         }
         guard
             let decision = Accounts.autoSwitchTarget(
-                active: active, worst: worst, threshold: accountsSwitchThreshold,
+                active: active, worst: worst, resets: resets, threshold: accountsSwitchThreshold,
                 lastSwitchMs: AccountStore.readLastSwitchMs(),
                 nowMs: Date().timeIntervalSince1970 * 1000)
         else { return }

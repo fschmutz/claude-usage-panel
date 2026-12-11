@@ -315,6 +315,27 @@ test('accountSegment names the active account, and points at a freer one from th
     assert.equal(strip(accountSegment(parseInput(rateLimits(95, 40)), {io, nowMs: NOW + 60_000})), '[PRO]');
 });
 
+test('accountSegment points at the freer account whose week resets soonest', () => {
+    const io = accountWorld();
+    const store = openStore({...io, nowMs: NOW});
+    store.saveCurrent('PRO');
+    for (const [name, uuid] of [['SOON', 'u-soon'], ['LATE', 'u-late']])
+        store.writeProfile({version: 1, name, account: {accountUuid: uuid},
+            credentials: {claudeAiOauth: {accessToken: 'x', refreshToken: 'y'}}});
+    store.writeUsageCache({
+        SOON: {ok: true, cards: [{key: 'weekly_all', percent: 60}]},
+        LATE: {ok: true, cards: [{key: 'weekly_all', percent: 5}]},
+    });
+    // no kept resets yet: most headroom, as before
+    assert.equal(strip(accountSegment(parseInput(rateLimits(95, 40)), {io, nowMs: NOW})), '[PRO ⇢ LATE]');
+    fs.writeFileSync(path.join(store.dir, '.weekly-resets.json'),
+        JSON.stringify({SOON: NOW + 5 * 3_600_000, LATE: NOW + 4 * 86_400_000}));
+    assert.equal(strip(accountSegment(parseInput(rateLimits(95, 40)), {io, nowMs: NOW})), '[PRO ⇢ SOON]');
+    // a garbage file is no reset at all, never a throw
+    fs.writeFileSync(path.join(store.dir, '.weekly-resets.json'), '[1,2');
+    assert.equal(strip(accountSegment(parseInput(rateLimits(95, 40)), {io, nowMs: NOW})), '[PRO ⇢ LATE]');
+});
+
 // ── The awake segment ───────────────────────────────────────────────────────
 
 import {awakeSegment} from '../claude-code/statusline.js';
