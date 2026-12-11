@@ -100,7 +100,13 @@ function portFor() {
         liveCredentials: readLiveCredentials,
         liveAccount: readLiveAccount,
         readConfig,
-        writeConfig: cfg => writePrivate(claudeConfigPath(), `${JSON.stringify(cfg, null, 2)}\n`),
+        // An existing ~/.claude.json keeps its mode (GIO's replace copies it
+        // over unless PRIVATE is asked); a new one is created 0600.
+        writeConfig: async cfg => {
+            const path = claudeConfigPath();
+            const text = `${JSON.stringify(cfg, null, 2)}\n`;
+            await (await existsAsync(path) ? writeTextAsync(path, text) : writePrivate(path, text));
+        },
         prepareCredentials: credentials => JSON.stringify(credentials),
         writeCredentials: text => writePrivate(credentialsPath(), text),
         postToken: async body => {

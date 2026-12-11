@@ -27,7 +27,7 @@
 //   sleep(ms)                            ps() -> `ps -eo args=` text | null
 //   liveCredentials() -> creds | null    liveAccount() -> oauthAccount | null
 //   readConfig() -> ~/.claude.json as an object ({} when missing; throws when not one)
-//   writeConfig(cfg)                     the real file behind any symlink, 0600
+//   writeConfig(cfg)                     atomic, the real file behind any symlink, its mode kept
 //   prepareCredentials(creds) -> handle  everything the credentials write needs, resolved
 //   writeCredentials(handle)
 //   postToken(body) -> {status, json}    throws on a transport failure
@@ -40,6 +40,7 @@ import {
     renameBlocksSnapshot, renameHides, renameKey, renameRecovery, renameRefusal, sameJSON, sameName,
     saveRefusal, switchPlan, syncBackPlan, tokenState,
 } from './accounts.js';
+import {accountMovesPlan} from './accountMoves.js';
 
 /** A refresh-lock takeover guard older than this was left by a crashed taker. */
 export const TAKEOVER_STALE_MS = 120_000;
@@ -459,7 +460,35 @@ export function openStoreCore(port, {dir, hints = {}}) {
             throw new Error(`this login (${account.emailAddress ?? 'no email'}) is already saved as ` +
                 `${refusal.profile} - ${removeFirst(refusal.profile)} if you meant to rename it`);
         }
-        return yield* snapshotLive(name);
+        const saved = yield* snapshotLive(name);
+        yield* approveMovesOrWarn();
+        return saved;
+    }
+
+    // Claude Code asks "This session belongs to another account" after a
+    // switch, and stops the session's agents until it is answered; its "don't
+    // ask again" lives in ~/.claude.json. Every directed pair of saved logins
+    // is written there (accountMoves.js), read right before the write, the
+    // two keys only. `dryRun` reports what is missing and writes nothing.
+    function* approveMoves({dryRun = false} = {}) {
+        const profiles = yield* listProfiles();
+        const cfg = yield step('readConfig');
+        const plan = accountMovesPlan(profiles, cfg);
+        if (plan.patch && !dryRun)
+            yield step('writeConfig', {...cfg, ...plan.patch});
+        return plan;
+    }
+
+    // A save or a switch that is done is not undone by a ~/.claude.json the
+    // approvals cannot be written to: the port warns when it can.
+    function* approveMovesOrWarn() {
+        try {
+            yield* approveMoves();
+        } catch (e) {
+            if (!port.warn)
+                throw e;
+            port.warn(e, 'could not approve the account moves in ~/.claude.json');
+        }
     }
 
     // A live login that was never saved must not be lost by a switch: park it
@@ -580,12 +609,15 @@ export function openStoreCore(port, {dir, hints = {}}) {
     // right before it is written, so a key Claude Code wrote while the
     // credentials write was being prepared survives.
     function* installLogin(profile, from) {
+        const profiles = yield* listProfiles();
         yield step('readConfig');
         const credentials = yield step('prepareCredentials', profile.credentials);
         yield step('writePrivate', at(STORE_FILES.switchPending),
             JSON.stringify({at: port.now(), from: from ?? null, to: profile.name}));
         const cfg = yield step('readConfig');
-        yield step('writeConfig', {...cfg, oauthAccount: profile.account});
+        // the move approvals go in the same write (approveMoves)
+        const moves = accountMovesPlan(profiles, cfg).patch;
+        yield step('writeConfig', {...cfg, ...moves, oauthAccount: profile.account});
         yield step('writeCredentials', credentials);
         yield step('remove', at(STORE_FILES.switchPending));
     }
@@ -633,6 +665,8 @@ export function openStoreCore(port, {dir, hints = {}}) {
         if (plan.action === 'stay' || plan.action === 'repair') {
             if (plan.action === 'repair')
                 yield* installLogin(target, from); // finish an interrupted switch
+            else
+                yield* approveMovesOrWarn();
             return {from, to: name, changed: false, running: yield* runningClaudeCount(), email};
         }
         if (plan.action === 'expired')
@@ -648,6 +682,6 @@ export function openStoreCore(port, {dir, hints = {}}) {
         listProfiles, readProfile, writeProfile, readPendingSwitch, readPendingRename, recoverRename,
         removeProfile, renameProfile, renameCacheEntries, readSnapshot, liveAccountName, syncBack,
         saveCurrent, runningClaudeCount, acquireLock, takeOverStale, releaseLock, withLock, refreshProfile,
-        accessTokenFor, writeLastSwitch, readLastSwitchMs, switchTo,
+        accessTokenFor, writeLastSwitch, readLastSwitchMs, switchTo, approveMoves,
     };
 }

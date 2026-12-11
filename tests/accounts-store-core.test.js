@@ -35,6 +35,11 @@ const live = (tag, accountTag = tag) => ({
     '.claude/.credentials.json': JSON.stringify({claudeAiOauth: oauth(tag)}),
     '.claude.json': JSON.stringify({numStartups: 1, oauthAccount: {accountUuid: `u-${accountTag}`}}),
 });
+// A login with an organization: what the move approvals pair (accountMoves.js).
+const orgProfile = (name, tag) => JSON.stringify({
+    ...JSON.parse(profile(name, tag)),
+    account: {accountUuid: `u-${tag}`, organizationUuid: `o-${tag}`, emailAddress: `${tag}@example.com`},
+});
 const granted = {status: 200, json: {access_token: 'at-new', refresh_token: 'rt-new', expires_in: 3600}};
 
 /**
@@ -62,6 +67,51 @@ const SCENARIOS = [
             ['remove', `~/${ACC}/.switch-pending.json`],
             ['writePrivate', `~/${ACC}/.last-switch.json`],
         ],
+    },
+    {
+        name: 'a save approves the moves between saved logins: the profile, then the config, the approvals added',
+        files: {
+            [`${ACC}/PERSO.json`]: orgProfile('PERSO', 'perso'),
+            '.claude/.credentials.json': JSON.stringify({claudeAiOauth: oauth('pro')}),
+            '.claude.json': JSON.stringify({numStartups: 1, oauthAccount: {accountUuid: 'u-pro', organizationUuid: 'o-pro'}}),
+        },
+        run: core => core.saveCurrent('PRO'),
+        steps: [
+            ['writePrivate', `~/${ACC}/PRO.json`],
+            ['readConfig'],
+            ['writeConfig'],
+        ],
+        after: (read, result, config) => {
+            assert.equal(config.numStartups, 1);
+            assert.deepEqual(Object.keys(config.approvedAccountMoves).sort(),
+                ['login:u-perso:o-perso>login:u-pro:o-pro', 'login:u-pro:o-pro>login:u-perso:o-perso']);
+            assert.deepEqual(Object.keys(config.knownAccounts).sort(), ['u-perso', 'u-pro']);
+        },
+    },
+    {
+        name: 'a switch carries the approvals in the same config write as the account block',
+        files: {
+            [`${ACC}/PRO.json`]: orgProfile('PRO', 'pro'),
+            [`${ACC}/PERSO.json`]: orgProfile('PERSO', 'perso'),
+            '.claude/.credentials.json': JSON.stringify({claudeAiOauth: oauth('pro')}),
+            '.claude.json': JSON.stringify({oauthAccount: {accountUuid: 'u-pro', organizationUuid: 'o-pro'}}),
+        },
+        run: core => core.switchTo('PERSO'),
+        steps: [
+            ['writePrivate', `~/${ACC}/PRO.json`],
+            ['readConfig'],
+            ['prepareCredentials'],
+            ['writePrivate', `~/${ACC}/.switch-pending.json`],
+            ['readConfig'],
+            ['writeConfig'],
+            ['writeCredentials'],
+            ['remove', `~/${ACC}/.switch-pending.json`],
+            ['writePrivate', `~/${ACC}/.last-switch.json`],
+        ],
+        after: (read, result, config) => {
+            assert.equal(config.oauthAccount.accountUuid, 'u-perso');
+            assert.equal(Object.keys(config.approvedAccountMoves).length, 2);
+        },
     },
     {
         name: 'a stale lock is removed under the takeover guard, then the refresh runs under a lock of our own',
@@ -160,7 +210,8 @@ async function onNode(s) {
     const core = openStoreCore(port, {dir: store.dir, hints: store.hints});
     const gen = s.run(core, store.readProfile);
     const result = s.sync ? runSync(port, gen) : await runAsync(port, gen);
-    s.after?.(store.readProfile, result);
+    const config = path.join(home, '.claude.json');
+    s.after?.(store.readProfile, result, fs.existsSync(config) ? JSON.parse(fs.readFileSync(config, 'utf8')) : null);
     return steps;
 }
 
@@ -186,7 +237,7 @@ async function onGjs(t, s) {
     const core = openStoreCore(port, {dir});
     const read = name => JSON.parse(files[`${dir}/${name}.json`]);
     const result = await runAsync(port, s.run(core, read));
-    s.after?.(read, result);
+    s.after?.(read, result, JSON.parse(files[`${home}/.claude.json`] ?? 'null'));
     return steps;
 }
 

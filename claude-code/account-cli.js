@@ -7,6 +7,7 @@ import {openChromeCheck} from './account-chrome-check.js';
 import {openAccountExec} from './account-exec.js';
 import {DEFAULT_WAIT_S, openAccountLogin} from './account-login.js';
 import {openStore} from './accounts.js';
+import {checkMoves} from './move-check.js';
 import {nowOf} from './paths.js';
 import {tokenState} from '../claude-usage-panel@fschmutz.github.io/lib/pure/accounts.js';
 import {usageReading} from '../claude-usage-panel@fschmutz.github.io/lib/pure/usage.js';
@@ -20,6 +21,9 @@ export const HELP = `claudectl account - named Claude Code accounts, switch with
   claudectl account rename NAME NEW           rename a saved account
   claudectl account remove NAME               forget a saved account
   claudectl account refresh [NAME]            refresh the stored token(s) now
+  claudectl account approve-moves [--dry-run|--check] [--json]
+                                              let Claude Code move between saved accounts without asking
+  claudectl account check-moves [--json]      fail when an agent died of a switch since the last one
   claudectl account exec NAME -- CMD [ARG...]  run CMD as NAME, the current login untouched
   claudectl account chrome [NAME] [--url=U] [--dry-run] [--check [--json]]
                                               an isolated Chrome signed in to claude.ai as NAME
@@ -49,6 +53,18 @@ Running sessions keep their old login until restarted.`,
 usage and its kept weekly reset. The login Claude Code uses now is not
 touched. NEW must be free, ignoring case; changing only the case is fine.`,
   remove: `Forgets NAME. The login Claude Code uses now is not touched.`,
+  'check-moves': `Proves the approvals held: reads the Claude Code transcripts written since
+the last switch (.last-switch.json) and exits 1 when a subagent call, a
+background task or a workflow agent failed with "This session belongs to
+another account". Only those failures count, never a mention of the phrase
+in a prompt, a message or a note. Read-only.`,
+  'approve-moves': `Writes Claude Code's "don't ask again" answer for every move between two
+saved accounts (approvedAccountMoves and knownAccounts in ~/.claude.json), so a
+switch never stops a running session's agents to ask "This session belongs
+to another account". save, use, the panels and the auto-switch already do it;
+this is the same write on demand. Only those two keys are touched, existing
+entries are kept, the file keeps its mode. --dry-run prints what is missing
+and writes nothing; --check does the same and exits 1 when a pair is missing.`,
   exec: `Runs CMD with a throwaway Claude Code config dir holding only NAME's
 login (CLAUDE_CONFIG_DIR), so \`claude -p ...\` and anything else reading the
 Claude login acts as NAME while the current login, running sessions and
@@ -195,6 +211,36 @@ export async function main(argv, io = {}) {
         }
       }
       return 0;
+    }
+    case 'approve-moves': {
+      const check = flags.has('--check');
+      const dry = check || flags.has('--dry-run');
+      const plan = store.approveMoves({dryRun: dry});
+      if (json) {
+        out(`${JSON.stringify({dryRun: dry, missing: plan.missing, known: plan.known, skipped: plan.skipped})}\n`);
+      } else {
+        for (const m of plan.missing) out(`${dry ? 'missing' : 'approved'}: ${m.from} -> ${m.to}\n`);
+        for (const n of plan.skipped) out(`skipped ${n}: no account or organization id in its profile\n`);
+        if (!plan.missing.length) out('every move between saved accounts is approved\n');
+      }
+      return check && plan.missing.length ? 1 : 0;
+    }
+    case 'check-moves': {
+      const r = checkMoves(io);
+      if (json) {
+        out(`${JSON.stringify(r)}\n`);
+      } else if (r.since === null) {
+        out('no account switch recorded - nothing to check\n');
+      } else {
+        const when = new Date(r.since).toISOString();
+        for (const f of r.failures) {
+          out(`FAILED ${new Date(f.at).toISOString()} ${f.kind} in ${f.session}: ...${f.excerpt}\n  ${f.file}\n`);
+        }
+        out(r.failures.length
+          ? `${plural(r.failures.length, 'agent')} stopped by an account move since the switch at ${when}\n`
+          : `no agent stopped by an account move since the switch at ${when} (${plural(r.files, 'transcript')} read)\n`);
+      }
+      return r.failures.length ? 1 : 0;
     }
     case 'rename': {
       if (!name || !newName) throw new Error('rename needs a NAME and a NEW name');

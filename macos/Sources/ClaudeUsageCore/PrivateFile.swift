@@ -19,8 +19,14 @@ public enum PrivateFile {
     }
 
     /// Write `data` to `url` atomically, owner-only. The directory is created
-    /// 0700 when missing.
-    public static func write(_ data: Data, to url: URL) throws {
+    /// 0700 when missing. `keepMode`: an existing file keeps the mode it had
+    /// (~/.claude.json is Claude Code's, not ours); a new one is still 0600.
+    public static func write(_ data: Data, to url: URL, keepMode: Bool = false) throws {
+        var kept: mode_t?
+        if keepMode {
+            var st = stat()
+            if stat(url.path, &st) == 0 { kept = st.st_mode & 0o777 }
+        }
         let fm = FileManager.default
         let dir = url.deletingLastPathComponent()
         do {
@@ -36,6 +42,7 @@ public enum PrivateFile {
         guard fd >= 0 else { throw WriteError(path: url.path) }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: false)
         do {
+            if let mode = kept, fchmod(fd, mode) != 0 { throw WriteError(path: url.path) }
             try handle.write(contentsOf: data)
             try handle.close()
         } catch {

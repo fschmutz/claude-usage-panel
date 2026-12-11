@@ -115,6 +115,7 @@ claude-usage-panel@fschmutz.github.io/   # GNOME Shell extension (GJS / ESM)
     │   ├── sessions.js # ping stamps, transcript fold, ranking, resume command, terminals
     │   ├── accounts.js # named-account rules, Keychain item names, the auto-switch
     │   ├── accountStore.js # the store's step ORDER (sync back, refresh lock, pending mark, rename journal), run by both JS ports
+    │   ├── accountMoves.js # Claude Code's move approvals for every pair of saved logins (approvedAccountMoves, knownAccounts)
     │   ├── notices.js  # account health, inline notices, button outcomes, switch rotation
     │   ├── codex.js    # named OpenAI Codex logins
     │   ├── snapshots.js# the claudectl snapshot summary the preferences show
@@ -179,6 +180,7 @@ macos/                  # native SwiftUI MenuBarExtra app (SwiftPM)
     │   ├── Accounts.swift            # named-account rules
     │   ├── AutoSwitch.swift          # auto-switch rule (autoSwitchTarget)
     │   ├── AccountRename.swift       # rename rules (renameRefusal, renameKey)
+    │   ├── AccountMoves.swift        # move approvals (accountMovesPlan, loginKey)
     │   ├── LiveLogin.swift           # parseCredentials + countClaudeProcesses
     │   ├── Notices.swift             # account health, inline notices, button outcomes, rotation
     │   ├── Codex.swift               # named OpenAI Codex logins (twin of pure/codex.js)
@@ -285,6 +287,7 @@ claude-code/            # the Node clients' I/O over lib/pure/ (installed with i
 ├── mail.js             # openMail(io): messages between sessions of every login, taken once by the pause waiter
 ├── mail-cli.js         # `claudectl session send | inbox | peers`
 ├── leftovers.js        # what each session left running: the process table + CLAUDE_CODE_SESSION_ID
+├── move-check.js       # `account check-moves`: agents a switch stopped, from the transcripts since it (Node-only)
 ├── awake.js            # openAwake(io): the awake session, the recovery journal, the lock, the readings
 ├── awake-worker.js     # the detached holder: owns the inhibitor child and the floors for one session
 ├── awake-cli.js        # `claudectl awake`: status, on, off, extend, recover

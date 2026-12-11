@@ -10,7 +10,9 @@
 // A login is two things: the credentials blob (~/.claude/.credentials.json on
 // Linux, the "Claude Code-credentials" login-Keychain item on macOS) and the
 // `oauthAccount` block of ~/.claude.json (who the account is). Switching swaps
-// exactly those two and touches nothing else - settings, hooks, plugins, MCP
+// exactly those two, plus the move approvals (approvedAccountMoves,
+// knownAccounts: lib/pure/accountMoves.js) that keep Claude Code from asking
+// about the move, and touches nothing else - settings, hooks, plugins, MCP
 // servers and history stay. Claude Code sessions already running keep the old
 // token until they restart; `switchTo` says how many there are.
 //
@@ -42,7 +44,7 @@ import {openStoreCore, runAsync, runSync} from '../claude-usage-panel@fschmutz.g
 import {accountHealth, accountNotices} from '../claude-usage-panel@fschmutz.github.io/lib/pure/notices.js';
 import {bindUsage, postToken} from './accounts-usage.js';
 import {accountsDir, claudeConfigPath, credentialsPath, nowOf} from './paths.js';
-import {readJSON, writePrivate} from './private-fs.js';
+import {readJSON, writeAtomic, writePrivate} from './private-fs.js';
 
 const sha256Hex = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
@@ -253,9 +255,10 @@ export function openStore(io = {}) {
     liveCredentials: readLiveCredentials,
     liveAccount: readLiveAccount,
     readConfig,
-    // The core patched ONLY oauthAccount into a config it re-read just
-    // before; a linked ~/.claude.json stays a link.
-    writeConfig: (cfg) => writePrivate(realTarget(configPath), `${JSON.stringify(cfg, null, 2)}\n`),
+    // The core patched ONLY oauthAccount and the move approvals into a
+    // config it re-read just before; a linked ~/.claude.json stays a link,
+    // and the file keeps its mode (0600 when it is new).
+    writeConfig: (cfg) => writeAtomic(realTarget(configPath), `${JSON.stringify(cfg, null, 2)}\n`, {keepMode: true}),
     prepareCredentials: prepareLiveCredentials,
     writeCredentials: (write) => write(),
     postToken: (body) => postToken(fetchImpl, body),
@@ -287,6 +290,8 @@ export function openStore(io = {}) {
   const readLastSwitchMs = () => sync(core.readLastSwitchMs());
   /** Make `name` the live login: sync back (or park), refresh, then install. */
   const switchTo = (name) => run(core.switchTo(name));
+  /** Approve every move between saved logins in ~/.claude.json (accountMoves.js). */
+  const approveMoves = (opts) => sync(core.approveMoves(opts));
 
   const usage = bindUsage({dir, now, fetchImpl, core, sync, run, listProfiles, liveAccessToken});
 
@@ -337,7 +342,7 @@ export function openStore(io = {}) {
     listProfiles, readProfile, writeProfile, removeProfile, renameProfile,
     readLiveCredentials, liveAccessToken, readLiveAccount, liveAccountName, readPendingSwitch,
     syncBack, saveCurrent, runningClaudeCount,
-    writeLastSwitch, readLastSwitchMs, switchTo, listAccounts,
+    writeLastSwitch, readLastSwitchMs, switchTo, approveMoves, listAccounts,
     ...usage,
   };
 }

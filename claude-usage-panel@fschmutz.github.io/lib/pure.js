@@ -12,6 +12,7 @@ export * from './pure/pings.js';
 export * from './pure/sessions.js';
 export * from './pure/accounts.js';
 export * from './pure/accountStore.js';
+export * from './pure/accountMoves.js';
 export * from './pure/notices.js';
 export * from './pure/codex.js';
 export * from './pure/layout.js';

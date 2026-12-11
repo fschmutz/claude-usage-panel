@@ -271,7 +271,18 @@ then code-point name order),
 `liveLogin`, `syncBack` (torn / pending / no account block), `sameName`,
 `renameRefusal` (invalid / missing / pending switch / taken ignoring case) and
 `renameKey`, `parkName`, `formatUsage`, the Keychain services and the `keychainWrite` run
-(stdin line under 4096 bytes, argv beyond).
+(stdin line under 4096 bytes, argv beyond). The move approvals
+(`lib/pure/accountMoves.js` / `AccountMoves.swift`, pinned by
+`tests/fixtures/account-moves.json`): save and switch, in every port, merge
+Claude Code's `approvedAccountMoves` + `knownAccounts` into `~/.claude.json`
+for every directed pair of saved logins (`claudectl account approve-moves
+[--dry-run|--check]` on demand), so a switch never stops a running
+session's agents to ask about the move; only those two keys, existing
+entries kept, the file's mode kept. `claudectl account check-moves`
+(`claude-code/move-check.js`, Node-only) proves it held: transcripts since
+`.last-switch.json`, failure shapes only (error tool_result, failed
+task-notification, `failed: This session belongs to another account`),
+never a mention.
 
 A profile is `{version, name, savedAt, account: <oauthAccount block of
 ~/.claude.json>, credentials: <the .credentials.json blob>}`, one `0600` file
@@ -357,14 +368,14 @@ and the Swift twin together, and keep the fixture matching.
 
 - **`claude-usage-panel@fschmutz.github.io/lib/pure.js`** - GNOME pure logic,
   a barrel over `lib/pure/{usage,pace,cursor,warehouse,events,poll,pings,
- sessions,accounts,accountStore,notices,codex,snapshots,layout,waiting,pause,pause-protocol,pause-tree,leftovers,board,awake,awake-power,json}.js` (`layout.js`, the dropdown
+ sessions,accounts,accountStore,accountMoves,notices,codex,snapshots,layout,waiting,pause,pause-protocol,pause-tree,leftovers,board,awake,awake-power,json}.js` (`layout.js`, the dropdown
   geometry, is GNOME-only: the macOS popover sizes itself). No `gi`/GJS
   imports anywhere under `pure/`, so it all runs under plain `node` for tests
   and in the Node clients. This is the reference implementation: the GNOME
   code imports the `lib/pure.js` barrel, the Node code the module it needs
   (the barrel is not installed into the Node tree).
 - **`macos/Sources/ClaudeUsageCore/`** - Foundation-only mirror of `pure.js`
- (`Model.swift`, `CursorModel.swift`, `Accounts.swift`, `AutoSwitch.swift`, `AccountRename.swift`, `LiveLogin.swift`, `Notices.swift`,
+ (`Model.swift`, `CursorModel.swift`, `Accounts.swift`, `AutoSwitch.swift`, `AccountRename.swift`, `AccountMoves.swift`, `LiveLogin.swift`, `Notices.swift`,
  `Codex.swift`, `Warehouse.swift`,
  `EventHooks.swift`, `Sessions.swift`, `SessionPing.swift`, `WindowPlanner.swift`,
  `Snapshots.swift`, `Waiting.swift`, `Pause.swift`, `SessionBoard.swift`, `ShellQuote.swift`, `DataProvenance.swift`,

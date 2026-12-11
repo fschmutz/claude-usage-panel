@@ -85,6 +85,22 @@ final class PrivateFileTests: XCTestCase {
         XCTAssertEqual(try mode(file), 0o600)
     }
 
+    /// ~/.claude.json is Claude Code's file: the switch and the move
+    /// approvals keep whatever mode it has; a new one is still owner-only.
+    func testKeepModeKeepsAnExistingFilesMode() throws {
+        let file = dir.appendingPathComponent("claude.json")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        _ = FileManager.default.createFile(
+            atPath: file.path, contents: Data("old".utf8),
+            attributes: [.posixPermissions: 0o644])
+        try PrivateFile.write(Data("new".utf8), to: file, keepMode: true)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "new")
+        XCTAssertEqual(try mode(file), 0o644)
+        let fresh = dir.appendingPathComponent("fresh.json")
+        try PrivateFile.write(Data("x".utf8), to: fresh, keepMode: true)
+        XCTAssertEqual(try mode(fresh), 0o600)
+    }
+
     func testLeavesNoTmpBehind() throws {
         let file = dir.appendingPathComponent("a.json")
         try PrivateFile.write(Data("1".utf8), to: file)

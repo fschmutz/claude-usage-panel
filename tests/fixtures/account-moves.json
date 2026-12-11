@@ -1,0 +1,404 @@
+{
+  "_comment": "Account-move approvals (lib/pure/accountMoves.js, Swift AccountMoves): profiles + ~/.claude.json in, the directed pairs missing (in profile order), the knownAccounts uuids added, the profiles skipped and the whole config after the patch (null: no write).",
+  "cases": [
+    {
+      "name": "three logins, nothing approved: six directed pairs, three known accounts, other keys untouched",
+      "profiles": [
+        {
+          "name": "PERSO",
+          "account": {
+            "accountUuid": "u-perso",
+            "organizationUuid": "o-perso",
+            "emailAddress": "perso@example.com"
+          }
+        },
+        {
+          "name": "PRO",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          }
+        },
+        {
+          "name": "TEAM",
+          "account": {
+            "accountUuid": "u-team",
+            "organizationUuid": "o-t",
+            "emailAddress": "team@example.com",
+            "organizationName": "T"
+          }
+        }
+      ],
+      "config": {
+        "numStartups": 3,
+        "oauthAccount": {
+          "accountUuid": "u-pro",
+          "organizationUuid": "o-pro",
+          "emailAddress": "pro@example.com",
+          "organizationName": "pro@example.com's Organization"
+        }
+      },
+      "expect": {
+        "missing": [
+          [
+            "PERSO",
+            "PRO"
+          ],
+          [
+            "PERSO",
+            "TEAM"
+          ],
+          [
+            "PRO",
+            "PERSO"
+          ],
+          [
+            "PRO",
+            "TEAM"
+          ],
+          [
+            "TEAM",
+            "PERSO"
+          ],
+          [
+            "TEAM",
+            "PRO"
+          ]
+        ],
+        "known": [
+          "u-perso",
+          "u-pro",
+          "u-team"
+        ],
+        "skipped": [],
+        "config": {
+          "numStartups": 3,
+          "oauthAccount": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          },
+          "approvedAccountMoves": {
+            "login:u-perso:o-perso>login:u-pro:o-pro": true,
+            "login:u-perso:o-perso>login:u-team:o-t": true,
+            "login:u-pro:o-pro>login:u-perso:o-perso": true,
+            "login:u-pro:o-pro>login:u-team:o-t": true,
+            "login:u-team:o-t>login:u-perso:o-perso": true,
+            "login:u-team:o-t>login:u-pro:o-pro": true
+          },
+          "knownAccounts": {
+            "u-perso": {
+              "emailAddress": "perso@example.com",
+              "organizations": {
+                "o-perso": "perso@example.com's Organization"
+              }
+            },
+            "u-pro": {
+              "emailAddress": "pro@example.com",
+              "organizations": {
+                "o-pro": "pro@example.com's Organization"
+              }
+            },
+            "u-team": {
+              "emailAddress": "team@example.com",
+              "organizations": {
+                "o-t": "T"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "existing entries are kept whatever their value; only the missing pair is added",
+      "profiles": [
+        {
+          "name": "PERSO",
+          "account": {
+            "accountUuid": "u-perso",
+            "organizationUuid": "o-perso",
+            "emailAddress": "perso@example.com"
+          }
+        },
+        {
+          "name": "PRO",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          }
+        }
+      ],
+      "config": {
+        "approvedAccountMoves": {
+          "login:u-pro:o-pro>login:u-perso:o-perso": false,
+          "login:x:y>login:z:w": true
+        },
+        "knownAccounts": {
+          "u-pro": {
+            "emailAddress": "old@example.com",
+            "organizations": {
+              "o-pro": "Named By Claude"
+            },
+            "extra": 1
+          },
+          "u-perso": {
+            "emailAddress": "perso@example.com",
+            "organizations": {
+              "o-perso": "P"
+            }
+          },
+          "u-other": {
+            "emailAddress": "o@example.com",
+            "organizations": {}
+          }
+        },
+        "projects": {
+          "/x": {
+            "allowedTools": []
+          }
+        }
+      },
+      "expect": {
+        "missing": [
+          [
+            "PERSO",
+            "PRO"
+          ]
+        ],
+        "known": [],
+        "skipped": [],
+        "config": {
+          "approvedAccountMoves": {
+            "login:u-pro:o-pro>login:u-perso:o-perso": false,
+            "login:x:y>login:z:w": true,
+            "login:u-perso:o-perso>login:u-pro:o-pro": true
+          },
+          "knownAccounts": {
+            "u-pro": {
+              "emailAddress": "old@example.com",
+              "organizations": {
+                "o-pro": "Named By Claude"
+              },
+              "extra": 1
+            },
+            "u-perso": {
+              "emailAddress": "perso@example.com",
+              "organizations": {
+                "o-perso": "P"
+              }
+            },
+            "u-other": {
+              "emailAddress": "o@example.com",
+              "organizations": {}
+            }
+          },
+          "projects": {
+            "/x": {
+              "allowedTools": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "everything present: no patch, the config is left as it is",
+      "profiles": [
+        {
+          "name": "PERSO",
+          "account": {
+            "accountUuid": "u-perso",
+            "organizationUuid": "o-perso",
+            "emailAddress": "perso@example.com"
+          }
+        },
+        {
+          "name": "PRO",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          }
+        }
+      ],
+      "config": {
+        "approvedAccountMoves": {
+          "login:u-perso:o-perso>login:u-pro:o-pro": true,
+          "login:u-pro:o-pro>login:u-perso:o-perso": true
+        },
+        "knownAccounts": {
+          "u-pro": {
+            "emailAddress": "pro@example.com",
+            "organizations": {
+              "o-pro": "x"
+            }
+          },
+          "u-perso": {
+            "emailAddress": "perso@example.com",
+            "organizations": {
+              "o-perso": "y"
+            }
+          }
+        }
+      },
+      "expect": {
+        "missing": [],
+        "known": [],
+        "skipped": [],
+        "config": null
+      }
+    },
+    {
+      "name": "a profile without both uuids is skipped; one login saved twice counts once; one login alone has no move",
+      "profiles": [
+        {
+          "name": "NOORG",
+          "account": {
+            "accountUuid": "u-n",
+            "emailAddress": "n@example.com"
+          }
+        },
+        {
+          "name": "PRO",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          }
+        },
+        {
+          "name": "PRO2",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          }
+        },
+        {
+          "name": "BAD",
+          "account": {
+            "accountUuid": 7,
+            "organizationUuid": "o"
+          }
+        }
+      ],
+      "config": {
+        "numStartups": 1
+      },
+      "expect": {
+        "missing": [],
+        "known": [],
+        "skipped": [
+          "NOORG",
+          "BAD"
+        ],
+        "config": null
+      }
+    },
+    {
+      "name": "one person in two orgs is two logins: both orgs land in one knownAccounts entry, no email or org name falls back to the org id",
+      "profiles": [
+        {
+          "name": "PRO",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-pro",
+            "emailAddress": "pro@example.com",
+            "organizationName": "pro@example.com's Organization"
+          }
+        },
+        {
+          "name": "TEAM",
+          "account": {
+            "accountUuid": "u-pro",
+            "organizationUuid": "o-team",
+            "emailAddress": "pro@example.com",
+            "organizationName": "Team Org"
+          }
+        },
+        {
+          "name": "BARE",
+          "account": {
+            "accountUuid": "u-bare",
+            "organizationUuid": "o-bare"
+          }
+        }
+      ],
+      "config": {
+        "approvedAccountMoves": "garbage",
+        "knownAccounts": {
+          "u-pro": {
+            "emailAddress": "pro@example.com",
+            "organizations": {
+              "o-pro": "kept"
+            }
+          }
+        }
+      },
+      "expect": {
+        "missing": [
+          [
+            "PRO",
+            "TEAM"
+          ],
+          [
+            "PRO",
+            "BARE"
+          ],
+          [
+            "TEAM",
+            "PRO"
+          ],
+          [
+            "TEAM",
+            "BARE"
+          ],
+          [
+            "BARE",
+            "PRO"
+          ],
+          [
+            "BARE",
+            "TEAM"
+          ]
+        ],
+        "known": [
+          "u-pro",
+          "u-bare"
+        ],
+        "skipped": [],
+        "config": {
+          "approvedAccountMoves": {
+            "login:u-pro:o-pro>login:u-pro:o-team": true,
+            "login:u-pro:o-pro>login:u-bare:o-bare": true,
+            "login:u-pro:o-team>login:u-pro:o-pro": true,
+            "login:u-pro:o-team>login:u-bare:o-bare": true,
+            "login:u-bare:o-bare>login:u-pro:o-pro": true,
+            "login:u-bare:o-bare>login:u-pro:o-team": true
+          },
+          "knownAccounts": {
+            "u-pro": {
+              "emailAddress": "pro@example.com",
+              "organizations": {
+                "o-pro": "kept",
+                "o-team": "Team Org"
+              }
+            },
+            "u-bare": {
+              "organizations": {
+                "o-bare": "o-bare"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

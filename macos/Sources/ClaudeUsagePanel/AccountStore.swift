@@ -358,7 +358,9 @@ enum AccountStore {
 
     /// ~/.claude.json with `oauthAccount` replaced - read and validated BEFORE
     /// anything is written, so a switch cannot fail between its two writes.
-    private static func configWithAccount(_ account: [String: Any]) throws -> [String: Any] {
+    private static func configWithAccount(
+        _ account: [String: Any], approving profiles: [(name: String, account: [String: Any]?)] = []
+    ) throws -> [String: Any] {
         var cfg: [String: Any] = [:]
         if let existing = readJSON(claudeConfigURL) {
             guard let dict = existing as? [String: Any] else {
@@ -366,8 +368,37 @@ enum AccountStore {
             }
             cfg = dict
         }
+        cfg = AccountMoves.plan(profiles: profiles, config: cfg).applied(to: cfg)
         cfg["oauthAccount"] = account
         return cfg
+    }
+
+    private static func moveProfiles() -> [(name: String, account: [String: Any]?)] {
+        list().map { (name: $0.name, account: $0.account) }
+    }
+
+    /// Claude Code asks "This session belongs to another account" after a
+    /// switch and stops the session's agents until it is answered; its
+    /// "don't ask again" lives in ~/.claude.json. Every directed pair of saved
+    /// logins is written there (AccountMoves), read right before the write,
+    /// the two keys only, the file's mode kept. A save or a switch that is
+    /// done is not undone by a config that cannot take them.
+    @discardableResult
+    static func approveMoves(dryRun: Bool = false) throws -> AccountMoves.Plan {
+        var cfg: [String: Any] = [:]
+        if let existing = readJSON(claudeConfigURL) {
+            guard let dict = existing as? [String: Any] else {
+                throw AccountError.message("\(claudeConfigURL.path) is not a JSON object")
+            }
+            cfg = dict
+        }
+        let plan = AccountMoves.plan(profiles: moveProfiles(), config: cfg)
+        if plan.patch != nil, !dryRun {
+            try PrivateFile.write(
+                pretty(plan.applied(to: cfg)), to: PrivateFile.resolved(claudeConfigURL),
+                keepMode: true)
+        }
+        return plan
     }
 
     static func liveToken(_ creds: [String: Any]?) -> String? {
@@ -507,8 +538,10 @@ enum AccountStore {
                         + "remove \(saved) first if you meant to rename it")
             }
         }
-        return try write(
+        let saved = try write(
             AccountProfile(name: name, savedAt: stamp(), account: account, credentials: creds))
+        _ = try? approveMoves()
+        return saved
     }
 
     /// A live login that was never saved must not be lost by a switch: park it
@@ -547,9 +580,11 @@ enum AccountStore {
         // as it runs, and a copy read earlier would put back whatever it
         // changed since. Through a symlink to its target, so a dotfile
         // manager's link is kept instead of replaced by a plain file.
-        try writePrivate(
-            pretty(configWithAccount(target.account)),
-            to: PrivateFile.resolved(claudeConfigURL))
+        // The move approvals ride in the same write (AccountMoves), and the
+        // file keeps its mode: it is Claude Code's.
+        try PrivateFile.write(
+            pretty(configWithAccount(target.account, approving: moveProfiles())),
+            to: PrivateFile.resolved(claudeConfigURL), keepMode: true)
         try writeLiveCredentials(credentials, to: destination)
         clearPendingSwitch()
     }
@@ -580,7 +615,11 @@ enum AccountStore {
         switch plan.action {
         case .stay, .repair:
             // repair: finish an interrupted switch
-            if plan.action == .repair { try installLogin(target, from: from) }
+            if plan.action == .repair {
+                try installLogin(target, from: from)
+            } else {
+                _ = try? approveMoves()
+            }
             return SwitchResult(
                 from: from, to: name, changed: false, running: runningClaudeCount(),
                 email: target.email)

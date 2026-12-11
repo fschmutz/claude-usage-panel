@@ -45,6 +45,19 @@ semantic versioning.
 
 ### Fixed
 
+- A switch no longer stops running agents. Claude Code asks "This session
+  belongs to another account" after a login change and kills the session's
+  subagents and workflow agents until it is answered. `claudectl account
+  save` and `use`, the panel switch and the auto-switch (GNOME, macOS) now
+  write Claude Code's own "don't ask again" answer, `approvedAccountMoves`
+  and `knownAccounts` in `~/.claude.json`, for every directed pair of saved
+  accounts. Only those two keys are merged, existing entries are kept, the
+  file is re-read just before an atomic replace and keeps its mode.
+  `claudectl account approve-moves [--dry-run|--check]` does it on demand;
+  `--check` exits 1 when a pair is missing, and `claudectl account
+  check-moves [--json]` exits 1 when a transcript written since the last
+  switch shows a subagent, background task or workflow agent stopped by it.
+
 - Waiting hooks: a clear (PreToolUse, PostToolUse, UserPromptSubmit, SessionEnd) removes the waiting marker only when the marker is older than the hook process, so a clear that runs late from an async hook no longer wipes the permission wait that opened meanwhile.
 - `install.sh` no longer doubles a hook or the status line the user put
   behind a wrapper (`node-hook.sh '<script>'`): a command that runs our
